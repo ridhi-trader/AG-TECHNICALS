@@ -27,6 +27,7 @@
     '<label for="agcE">Email (receipt and access details come here)</label><input id="agcE" type="email" autocomplete="email"><div class="en" id="agcEN"></div>'+
     '<label for="agcP">WhatsApp / phone</label><input id="agcP" type="tel" autocomplete="tel">'+
     '<label for="agcV">Voucher code (optional)</label><div class="vr"><input id="agcV" type="text" autocomplete="off" maxlength="24" style="text-transform:uppercase"><button class="va" id="agcVA" type="button">Apply</button></div><div class="vm" id="agcVM" role="status"></div>'+
+    '<div class="t" id="agcCR" hidden style="margin-top:10px"><input type="checkbox" id="agcCC"><span id="agcCT"></span></div>'+
     '<div class="t"><input type="checkbox" id="agcA"><span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a>, <a href="/refund-policy" target="_blank" rel="noopener">Refund Policy</a> and <a href="/risk-disclaimer" target="_blank" rel="noopener">Risk Disclaimer</a>. This is software only, not investment advice.</span></div>'+
     '<button class="go" id="agcGo" type="button">Pay now</button><div class="e" id="agcErr" role="alert"></div>'+
     '<div class="n">Secure payment by Razorpay (UPI, cards, netbanking). We never see your card details.</div></div>'+
@@ -80,7 +81,7 @@
     if(internal && !p){ $('agcErr').textContent='Please enter your WhatsApp number so we can send access details.'; return; }
     if(!$('agcA').checked){ $('agcErr').textContent='Please accept the Terms and Refund Policy.'; return; }
     $('agcErr').textContent=''; $('agcGo').disabled=true; $('agcGo').textContent='Starting payment…';
-    fetch('/api/pay/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_key:cur.key,name:n,email:acct,phone:p,voucher:vch,contact_email:contact})})
+    fetch('/api/pay/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_key:cur.key,name:n,email:acct,phone:p,voucher:vch,contact_email:contact,use_credit:!!($('agcCC')&&$('agcCC').checked&&!$('agcCR').hidden)})})
     .then(function(r){return r.json();}).then(function(j){
       if(!j.ok){ if(/not enabled/i.test(j.error||'')) waFallback(j.error); else $('agcErr').textContent=j.error||'Could not start payment.'; reset(); return; }
       loadRzp(function(){
@@ -107,6 +108,10 @@
     if(u && isInt(u)){ $('agcE').value=''; $('agcE').readOnly=false; if(lb) lb.textContent='Email for receipt (optional)'; $('agcEN').textContent='Logged in as '+(u.username||'')+(u.uid?' ('+u.uid+')':'')+'. This purchase links to your account automatically. Add an email only if you want a receipt by email.'; }
     else if(u){ if(lb) lb.textContent='Email (receipt and access details come here)'; $('agcE').value=u.email; $('agcE').readOnly=true; $('agcEN').textContent='Logged in as '+u.email+'. This purchase will be linked to your account automatically.'; }
     else { if(lb) lb.textContent='Email (receipt and access details come here)'; $('agcE').readOnly=false; $('agcEN').textContent='Use the same email as your AG Technicals account so your purchase links to it. No account yet? You can still pay and sign up later with this email.'; }
+    $('agcCR').hidden=true; $('agcCC').checked=false;
+    if(u && u.email && !isInt(u)){ fetch('/api/rewards/my?email='+encodeURIComponent(u.email)).then(function(r){return r.json();}).then(function(j){
+      if(j&&j.ok&&j.credit_paise>0){ var b=j.credit_paise/100; $('agcCT').textContent='Use my AG Credit (balance '+inr(b)+'). Up to 50% of the price can be paid with credit. No cash value.'; $('agcCR').hidden=false; }
+    }).catch(function(){}); }
     $('agcErr').textContent=''; $('agcForm').hidden=false; $('agcOk').hidden=true; reset();
     $('agcOv').classList.add('on'); setTimeout(function(){$('agcN').focus();},50);
   }};

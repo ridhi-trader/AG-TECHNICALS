@@ -43,9 +43,9 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:17px;margin:26px 0 10px;text
 <div class="wrap">
   <div class="tag">Daily Rewards</div>
   <h1>Spin &amp; Save</h1>
-  <p class="sub">One free spin per account. Win a discount voucher for AG Technicals software and learning products.</p>
+  <p class="sub">Your first spin is free. Every purchase on AG Technicals gives you 1 more spin. Win discount vouchers for our software and learning products.</p>
   <div id="app"></div>
-  <p class="fine"><b>How it works.</b> Free to play, nothing to pay or deposit. Prizes are discount vouchers (5% to 20%) for AG Technicals products only. No cash prizes, no money withdrawal. One free spin per account. A voucher is valid for 7 days, works once, and only with the email of the account that won it. Offers can be changed or stopped at any time. This is software and education, not investment advice or a promise of profit.</p>
+  <p class="fine"><b>How it works.</b> Free to play, nothing to pay or deposit. Prizes are discount vouchers (5% to 20%) for AG Technicals products only. No cash prizes, no money withdrawal. Your first spin is free, and you get 1 extra spin with each purchase (bonus only, spins cannot be bought). A voucher is valid for 45 days, works once, and only with the email of the account that won it. AG Credit is a discount balance for future purchases on this site only, has no cash value, cannot be withdrawn or transferred, and expires after 45 days. Offers can be changed or stopped at any time. This is software and education, not investment advice or a promise of profit.</p>
 </div>
 <script>
 (function(){
@@ -54,7 +54,7 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:17px;margin:26px 0 10px;text
   function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   if(/[?&]embed=1/.test(location.search)){ var _n=document.querySelector('nav'); if(_n) _n.style.display='none'; }
   if(!user){ app.innerHTML='<p class="sub">Please log in to spin.</p><div class="login"><a href="/user-login" target="_top">Log in / Join free</a></div>'; return; }
-  app.innerHTML='<div class="wheelbox"><div class="pin"></div><canvas id="cv" width="600" height="600"></canvas></div><button class="btn" id="go">SPIN</button><div class="msg" id="msg" role="status" aria-live="polite"></div><div id="res"></div><h2>My vouchers</h2><div id="mine">Loading…</div><h2>Refer a friend</h2><div id="ref" class="win" style="text-align:left">Loading…</div>';
+  app.innerHTML='<div class="wheelbox"><div class="pin"></div><canvas id="cv" width="600" height="600"></canvas></div><button class="btn" id="go">SPIN</button><div class="msg" id="msg" role="status" aria-live="polite"></div><div id="res"></div><div class="msg" id="spl"></div><div id="wal"></div><h2>My vouchers</h2><div id="mine">Loading…</div><h2>Refer a friend</h2><div id="ref" class="win" style="text-align:left">Loading…</div>';
   var cv=document.getElementById('cv'), cx=cv.getContext('2d'), go=document.getElementById('go'), msg=document.getElementById('msg'), res=document.getElementById('res');
   function draw(){
     var n=SEG.length, a=2*Math.PI/n, R=300; cx.clearRect(0,0,600,600);
@@ -71,7 +71,10 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:17px;margin:26px 0 10px;text
     fetch('/api/rewards/my?email='+encodeURIComponent(user.email)).then(function(r){return r.json();}).then(function(j){
       var m=document.getElementById('mine');
       if(!j.ok){ m.textContent='Log in again to see your vouchers.'; return; }
-      if(j.spun_today){ go.disabled=true; go.textContent='Free spin used'; } else if(!busy){ go.disabled=false; go.textContent='SPIN'; }
+      var sl=Number(j.spins_left||0);
+      document.getElementById('spl').textContent=sl>0?('Spins left: '+sl):'No spins left. You get 1 spin with every purchase.';
+      if(sl<=0){ go.disabled=true; go.textContent='No spins left'; } else if(!busy){ go.disabled=false; go.textContent='SPIN'; }
+      document.getElementById('wal').innerHTML=(j.credit_paise>0)?'<div class="win" style="text-align:left">AG Credit balance<b>₹'+(j.credit_paise/100).toLocaleString('en-IN')+'</b><div class="fine">Use it at checkout (up to 50% of an order). Valid till '+esc(new Date(j.credit_expires).toLocaleDateString('en-IN'))+'. No cash value.</div></div>':'';
       m.innerHTML=(j.vouchers&&j.vouchers.length)?j.vouchers.map(function(v){return '<div class="v"><span><b>'+esc(v.code)+'</b> · '+Number(v.pct)+'% off</span><span style="color:#8c8c8c">till '+esc(new Date(v.expires).toLocaleDateString('en-IN'))+'</span></div>';}).join('')+'<p class="fine">Type the code in the Voucher box when you buy.</p>':'<p class="sub">No active vouchers yet.</p>';
     }).catch(function(){document.getElementById('mine').textContent='Could not load.';});
   }
@@ -95,22 +98,22 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:17px;margin:26px 0 10px;text
     var el=document.getElementById('ref');
     fetch('/api/rewards/ref?email='+encodeURIComponent(user.email)).then(function(r){return r.json();}).then(function(j){
       if(!j.ok){ el.textContent='Could not load.'; return; }
-      el.innerHTML='Share your code. Your friend gets <b style="display:inline;font-size:inherit">10% off</b> their first purchase. When they buy, you get a <b style="display:inline;font-size:inherit">10% voucher</b>.<b>'+esc(j.code)+'</b><button class="cp" id="cpr">Copy</button><div class="fine">Friends joined so far: '+Number(j.friends)+' (max 10 rewards). Friend must enter your code in the Voucher box at checkout. Not valid on your own purchases.</div>';
+      el.innerHTML='Share your code. Your friend gets <b style="display:inline;font-size:inherit">10% off</b> their first purchase. When they buy, you get <b style="display:inline;font-size:inherit">AG Credit worth 10%</b> of their order, to use as a discount on your own future purchases.<b>'+esc(j.code)+'</b><button class="cp" id="cpr">Copy</button><div class="fine">Friends joined so far: '+Number(j.friends)+' (max 10 rewards). Credit is valid 45 days and is a discount only, no cash. Friend must enter your code in the Voucher box at checkout. Not valid on your own purchases.</div>';
       document.getElementById('cpr').onclick=function(){ try{navigator.clipboard.writeText(j.code);this.textContent='Copied';}catch(e){} };
     }).catch(function(){ el.textContent='Could not load.'; });
   })();
   go.onclick=function(){
     if(busy) return; busy=true; go.disabled=true; msg.textContent='Spinning…'; res.innerHTML='';
     fetch('/api/rewards/spin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:user.email})}).then(function(r){return r.json();}).then(function(j){
-      if(!j.ok){ msg.textContent=j.error||'Try again later.'; busy=false; if(j.already) go.textContent='Free spin used'; else go.disabled=false; return; }
+      if(!j.ok){ msg.textContent=j.error||'Try again later.'; busy=false; if(j.already) go.textContent='No spins left'; else go.disabled=false; return; }
       var idx=[]; SEG.forEach(function(p,i){ if(p===j.pct) idx.push(i); }); var i=idx[Math.floor(Math.random()*idx.length)];
       var a=360/SEG.length; rot+=360*5+((360-(i*a))-(rot%360)+360)%360;
       cv.style.transition='transform 4.2s cubic-bezier(.12,.7,.1,1)'; cv.style.transform='rotate('+rot+'deg)';
       setTimeout(function(){
-        if(j.pct){ msg.textContent='You won '+j.pct+'% off!'; res.innerHTML='<div class="win">Your voucher code<b>'+esc(j.code)+'</b><button class="cp" id="cp">Copy</button><div class="fine" style="text-align:center">Valid 7 days, one use.</div></div>';
+        if(j.pct){ msg.textContent='You won '+j.pct+'% off!'; res.innerHTML='<div class="win">Your voucher code<b>'+esc(j.code)+'</b><button class="cp" id="cp">Copy</button><div class="fine" style="text-align:center">Valid 45 days, one use.</div></div>';
           document.getElementById('cp').onclick=function(){ try{navigator.clipboard.writeText(j.code);this.textContent='Copied';}catch(e){} }; }
-        else msg.textContent='No voucher this time. Your free spin is used. You can still earn vouchers by referring a friend below.';
-        go.textContent='Free spin used'; busy=false; mine();
+        else msg.textContent='No voucher this time. You can get another spin with your next purchase, or earn AG Credit by referring a friend below.';
+        busy=false; mine();
       },4400);
     }).catch(function(){ msg.textContent='Network error.'; busy=false; go.disabled=false; });
   };

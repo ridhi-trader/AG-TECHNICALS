@@ -1614,6 +1614,19 @@ def _ist_today():
 async def _verified_user(conn, email):
     return await conn.fetchrow("SELECT id,username FROM ag_users WHERE LOWER(email)=$1 AND verified=TRUE", (email or "").strip().lower())
 
+_VOUCHER_DAYS = 45
+_CREDIT_DAYS = 45
+_CREDIT_CAP_PCT = 50   # AG Credit can pay at most this % of an order
+
+async def _credit_balance(conn, email):
+    return int(await conn.fetchval("SELECT COALESCE(SUM(remaining_paise),0) FROM ag_credits WHERE email=$1 AND remaining_paise>0 AND expires_at>NOW()", email) or 0)
+
+async def _spin_credits(conn, email):
+    """(earned, used) purchase spins. One spin per paid order; refunded orders do not count."""
+    earned = int(await conn.fetchval("SELECT COUNT(*) FROM ag_orders WHERE LOWER(email)=$1 AND status='paid'", email) or 0)
+    used = int(await conn.fetchval("SELECT COUNT(*) FROM ag_spins WHERE LEFT(email, $2)=$1", email + "|p", len(email) + 2) or 0)
+    return earned, used
+
 class SpinReq(BaseModel):
     email: str
 
@@ -1629,16 +1642,18 @@ async def rewards_spin(req: SpinReq, request: Request):
             return JSONResponse({"ok": False, "error": "Please log in to your AG Technicals account to spin."})
         day = _ist_today()
         _prev_any = await conn.fetchrow("SELECT prize,code FROM ag_spins WHERE email=$1 OR email=$2 LIMIT 1", email, email + "|bonus")
+        pkey = None
         if _prev_any:
-            return JSONResponse({"ok": False, "already": True, "error": "You have already used your free spin.", "prize": _prev_any["prize"], "code": _prev_any["code"]})
+            earned, used = await _spin_credits(conn, email)
+            if used >= earned:
+                return JSONResponse({"ok": False, "already": True, "error": "No spins left. You get 1 new spin with every purchase.", "prize": _prev_any["prize"], "code": _prev_any["code"]})
+            pkey = f"{email}|p{used + 1}"
         r = _rnd.SystemRandom()
         pct = r.choices([p for p, w in _SPIN_PRIZES], weights=[w for p, w in _SPIN_PRIZES])[0]
         code = ""
         if pct:
             code = "AG" + "".join(r.choice(_VCH_ALPHA) for _ in range(6))
-        keys = [email]
-        if await conn.fetchval("SELECT 1 FROM ag_quiz WHERE email=$1 AND qday=$2 AND ok=TRUE", email, day):
-            keys.append(email + "|bonus")
+        keys = [pkey] if pkey else [email]
         claimed = None
         for k in keys:
             claimed = await conn.fetchval(
@@ -1647,14 +1662,15 @@ async def rewards_spin(req: SpinReq, request: Request):
             if claimed: break
         if not claimed:
             prev = await conn.fetchrow("SELECT prize,code FROM ag_spins WHERE email=$1 AND spin_day=$2", email, day)
-            return JSONResponse({"ok": False, "already": True, "error": "You already spun today. Come back tomorrow!",
+            return JSONResponse({"ok": False, "already": True, "error": "That spin was already used. Please refresh.",
                                  "prize": prev["prize"] if prev else "", "code": prev["code"] if prev else ""})
         exp = None
         if pct:
-            exp = datetime.utcnow() + timedelta(days=7)
+            exp = datetime.utcnow() + timedelta(days=_VOUCHER_DAYS)
             await conn.execute("INSERT INTO ag_vouchers(code,pct,owner_email,max_uses,expires_at,source) VALUES($1,$2,$3,1,$4,'spin')",
                                code, pct, email, exp)
-    return {"ok": True, "pct": pct, "code": code, "expires": exp.isoformat() + "Z" if exp else ""}
+        earned, used = await _spin_credits(conn, email)
+    return {"ok": True, "pct": pct, "code": code, "expires": exp.isoformat() + "Z" if exp else "", "spins_left": max(0, earned - used)}
 
 @app.get("/api/rewards/my")
 async def rewards_my(email: str, request: Request):
@@ -1669,7 +1685,12 @@ async def rewards_my(email: str, request: Request):
         rows = await conn.fetch("SELECT code,pct,max_uses,used,expires_at FROM ag_vouchers WHERE owner_email=$1 AND active=TRUE AND used<max_uses AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY created_at DESC LIMIT 20", email)
         day = _ist_today()
         spun = await conn.fetchval("SELECT 1 FROM ag_spins WHERE email=$1 OR email=$2 LIMIT 1", email, email + "|bonus")
-    return {"ok": True, "spun_today": bool(spun),
+        earned, used = await _spin_credits(conn, email)
+        bal = await _credit_balance(conn, email)
+        cexp = await conn.fetchval("SELECT MIN(expires_at) FROM ag_credits WHERE email=$1 AND remaining_paise>0 AND expires_at>NOW()", email)
+    spins_left = max(0, earned - used) + (0 if spun else 1)
+    return {"ok": True, "spun_today": spins_left <= 0, "spins_left": spins_left, "credit_paise": bal,
+            "credit_expires": (cexp.isoformat() + "Z") if cexp else "",
             "vouchers": [{"code": r["code"], "pct": r["pct"], "expires": (r["expires_at"].isoformat() + "Z") if r["expires_at"] else ""} for r in rows]}
 
 
@@ -1761,8 +1782,12 @@ async def rewards_ref(email: str, request: Request):
         row = await conn.fetchrow("SELECT code FROM ag_refcodes WHERE email=$1", email)
         if not row:
             r = _rnd.SystemRandom()
-            for _ in range(5):
-                code = "REF-" + "".join(r.choice(_VCH_ALPHA) for _ in range(6))
+            _u = await conn.fetchval("SELECT username FROM ag_users WHERE LOWER(email)=$1", email) or ""
+            base = _re_pay.sub(r"[^A-Z]", "", str(_u).upper())[:10]
+            if len(base) < 3: base = "AG" + base
+            for i in range(8):
+                suffix = "" if i == 0 else "".join(r.choice("0123456789") for _ in range(2 if i < 5 else 4))
+                code = "REF-" + base + suffix
                 ok = await conn.fetchval("INSERT INTO ag_refcodes(code,email) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING 1", code, email)
                 if ok: break
             else:
@@ -1959,7 +1984,7 @@ async def admin_feedback_act(fid: int, req: FeedbackActReq, request: Request):
         code = row["voucher"] or ""
         if req.status == "applied" and req.pct and not code:
             code = "AG" + "".join(_rnd.SystemRandom().choice(_VCH_ALPHA) for _ in range(6))
-            exp = datetime.utcnow() + timedelta(days=30)
+            exp = datetime.utcnow() + timedelta(days=_VOUCHER_DAYS)
             await conn.execute("INSERT INTO ag_vouchers(code,pct,owner_email,max_uses,expires_at,source) VALUES($1,$2,$3,1,$4,'idea')",
                                code, req.pct, row["email"], exp)
         await conn.execute("UPDATE ag_feedback SET status=$1, voucher=$2 WHERE id=$3", req.status, code, fid)
@@ -2146,6 +2171,11 @@ async def _ensure_rewards(conn):
     await conn.execute("CREATE TABLE IF NOT EXISTS ag_quiz (email TEXT NOT NULL, qday DATE NOT NULL, ok BOOLEAN DEFAULT FALSE, PRIMARY KEY (email, qday))")
     await conn.execute("CREATE TABLE IF NOT EXISTS ag_refcodes (code TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL)")
     await conn.execute("CREATE TABLE IF NOT EXISTS ag_refs (referee TEXT PRIMARY KEY, referrer TEXT NOT NULL, created_at TIMESTAMP DEFAULT NOW())")
+    await conn.execute("""CREATE TABLE IF NOT EXISTS ag_credits (
+        id SERIAL PRIMARY KEY, email TEXT NOT NULL, amount_paise INTEGER NOT NULL, remaining_paise INTEGER NOT NULL,
+        expires_at TIMESTAMP NOT NULL, source TEXT DEFAULT '', order_id TEXT DEFAULT '', created_at TIMESTAMP DEFAULT NOW())""")
+    await conn.execute("CREATE INDEX IF NOT EXISTS ag_credits_email ON ag_credits(email)")
+    await conn.execute("ALTER TABLE ag_orders ADD COLUMN IF NOT EXISTS credit_paise INTEGER DEFAULT 0")
     _rewards_ready = True
 
 async def _voucher_check(conn, code, email):
@@ -2255,6 +2285,7 @@ class PayOrderReq(BaseModel):
     phone: str = ""
     voucher: str = ""
     contact_email: str = ""   # real email for the receipt, used when the account has no email
+    use_credit: bool = False  # pay part of the order with AG Credit
 
 @app.post("/api/pay/create-order")
 async def pay_create_order(req: PayOrderReq, request: Request):
@@ -2279,11 +2310,16 @@ async def pay_create_order(req: PayOrderReq, request: Request):
             if verr: return JSONResponse({"ok": False, "error": verr})
             pct, vcode = int(vrow["pct"]), vrow["code"]
         amount = max(100, int(round(item["price"] * 100 * (100 - pct) / 100)))
+        credit = 0
+        if req.use_credit:
+            bal = await _credit_balance(conn, email)
+            credit = max(0, min(bal, amount * _CREDIT_CAP_PCT // 100, amount - 100))
+            amount -= credit
         try:
             async with httpx.AsyncClient(timeout=20) as client:
                 r = await client.post("https://api.razorpay.com/v1/orders", auth=(_rzp_id(), _rzp_secret()),
                     json={"amount": amount, "currency": "INR", "receipt": (_re_pay.sub(r"[^A-Za-z0-9_-]", "", item.get("code", ""))[:20] + "_" if item.get("code") else "agt_") + uuid.uuid4().hex[:12],
-                          "notes": {"product_key": item["key"], "product_code": item.get("code", ""), "product": item["name"], "email": email, "voucher": vcode}})
+                          "notes": {"product_key": item["key"], "product_code": item.get("code", ""), "product": item["name"], "email": email, "voucher": vcode, "credit_paise": credit}})
             rj = r.json()
         except Exception as e:
             print(f"Razorpay create-order error: {e}")
@@ -2292,9 +2328,9 @@ async def pay_create_order(req: PayOrderReq, request: Request):
             print(f"Razorpay order error {r.status_code}: {str(rj)[:200]}")
             return JSONResponse({"ok": False, "error": "Could not start payment. Please try again."})
         await conn.execute(
-            "INSERT INTO ag_orders (order_id,product_key,product_name,amount_paise,name,email,phone,product_code,voucher,contact_email) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
-            rj["id"], item["key"], item["name"], amount, name, email, phone, item.get("code", ""), vcode, contact)
-    return JSONResponse({"ok": True, "order_id": rj["id"], "amount": amount, "currency": "INR",
+            "INSERT INTO ag_orders (order_id,product_key,product_name,amount_paise,name,email,phone,product_code,voucher,contact_email,credit_paise) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
+            rj["id"], item["key"], item["name"], amount, name, email, phone, item.get("code", ""), vcode, contact, credit)
+    return JSONResponse({"ok": True, "order_id": rj["id"], "amount": amount, "credit_paise": credit, "currency": "INR",
                          "key_id": _rzp_id(), "name": item["name"] + (f" ({item['code']})" if item.get("code") else "")})
 
 import asyncio
@@ -2331,13 +2367,25 @@ async def _pay_mark_paid(order_id: str, payment_id: str):
                     first = await conn.fetchval("INSERT INTO ag_refs(referee,referrer) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING 1", me, ref["email"])
                     n = await conn.fetchval("SELECT COUNT(*) FROM ag_refs WHERE referrer=$1", ref["email"])
                     if first and n <= 10:
-                        rc = "AG" + "".join(_rnd.SystemRandom().choice(_VCH_ALPHA) for _ in range(6))
-                        await conn.execute("INSERT INTO ag_vouchers(code,pct,owner_email,max_uses,expires_at,source) VALUES($1,10,$2,1,$3,'referral')",
-                                           rc, ref["email"], datetime.utcnow() + timedelta(days=30))
+                        cr = int(won["amount_paise"] + (won["credit_paise"] or 0)) // 10   # 10% of the order value
+                        if cr > 0:
+                            await conn.execute("INSERT INTO ag_credits(email,amount_paise,remaining_paise,expires_at,source,order_id) VALUES($1,$2,$2,$3,'referral',$4)",
+                                               ref["email"], cr, datetime.utcnow() + timedelta(days=_CREDIT_DAYS), order_id)
             except Exception as ex:
                 print("referral reward failed:", ex)
         elif won["voucher"]:
             await conn.execute("UPDATE ag_vouchers SET used=used+1 WHERE code=$1", won["voucher"])
+        if (won["credit_paise"] or 0) > 0:
+            try:
+                need = int(won["credit_paise"]); me = (won["email"] or "").strip().lower(); took = 0
+                for c in await conn.fetch("SELECT id,remaining_paise FROM ag_credits WHERE email=$1 AND remaining_paise>0 AND expires_at>NOW() ORDER BY expires_at, id", me):
+                    if need <= 0: break
+                    t = min(need, c["remaining_paise"])
+                    await conn.execute("UPDATE ag_credits SET remaining_paise=remaining_paise-$1 WHERE id=$2", t, c["id"])
+                    need -= t; took += t
+                await conn.execute("UPDATE ag_orders SET credit_paise=$1 WHERE order_id=$2", took, order_id)
+            except Exception as ex:
+                print("credit use failed:", ex)
         # grant access if a user with this email exists (keys with a comma cannot live in the comma-separated list)
         if user and "," not in (row["product_key"] or ""):
             cur = [p.strip() for p in (user["products"] or "").split(",") if p.strip()]
@@ -2488,9 +2536,17 @@ async def admin_order_status(req: OrderStatusReq, request: Request):
     if not pool: return JSONResponse({"ok": False, "error": "Database unavailable"})
     async with pool.acquire() as conn:
         await _ensure_orders(conn)
-        row = await conn.fetchrow("UPDATE ag_orders SET status='refunded' WHERE order_id=$1 AND status='paid' RETURNING product_key,email", req.order_id)
+        row = await conn.fetchrow("UPDATE ag_orders SET status='refunded' WHERE order_id=$1 AND status='paid' RETURNING product_key,email,credit_paise", req.order_id)
         if not row:
             return JSONResponse({"ok": False, "error": "Order not found or not in paid state."})
+        try:
+            await _ensure_rewards(conn)
+            await conn.execute("UPDATE ag_credits SET remaining_paise=0 WHERE order_id=$1 AND source='referral'", req.order_id)   # referral credit earned from this order is cancelled
+            if (row["credit_paise"] or 0) > 0:   # give back the AG Credit that was used on this order
+                await conn.execute("INSERT INTO ag_credits(email,amount_paise,remaining_paise,expires_at,source,order_id) VALUES($1,$2,$2,$3,'refund',$4)",
+                                   (row["email"] or "").strip().lower(), int(row["credit_paise"]), datetime.utcnow() + timedelta(days=_CREDIT_DAYS), req.order_id)
+        except Exception as ex:
+            print("credit refund failed:", ex)
         em = (row["email"] or "").strip().lower()
         still = await conn.fetchval("SELECT COUNT(*) FROM ag_orders WHERE LOWER(email)=$1 AND product_key=$2 AND status='paid'", em, row["product_key"])
         if not still:

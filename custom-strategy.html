@@ -114,6 +114,14 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
       <div class="field"><label>Your Name</label><input id="csName" placeholder="Full Name"></div>
       <div class="field"><label>WhatsApp Number</label><input id="csWa" placeholder="+91 98765 43210" type="tel"></div>
     </div>
+    <div class="field"><label>What Do You Need? (Tool Type)</label>
+      <select id="csType" onchange="typeNote()">
+        <option value="">Select Tool Type</option>
+        <option value="Indicator (TradingView)">Indicator (TradingView) · starts from ₹25,000</option>
+        <option value="Algo (MT5 Expert Advisor)">Algo (MT5 Expert Advisor) · starts from ₹50,000</option>
+      </select>
+      <div id="csTypeNote" style="font-size:12px;color:var(--t3);margin-top:6px;line-height:1.6;min-height:18px"></div>
+    </div>
     <div class="g2">
       <div class="field"><label>Primary Market</label>
         <select id="csMkt">
@@ -226,7 +234,13 @@ function buildMsg(){
   const exp  = document.getElementById('csExp').value||'Not specified';
   const tf   = document.getElementById('csTf').value||'Not specified';
   const msg  = document.getElementById('csMsg').value.trim();
-  return 'Hi AG Technicals!\n\nI want a Custom Indicator / Algo.\n\nName: '+name+(wa?'\nWhatsApp: '+wa:'')+'\nMarket: '+mkt+'\nExperience: '+exp+'\nTimeframe: '+tf+(msg?'\n\nAdditional Info: '+msg:'');
+  return 'Hi AG Technicals!\n\nI want a Custom Indicator / Algo.\n\nName: '+name+(wa?'\nWhatsApp: '+wa:'')+'\nTool type: '+(document.getElementById('csType').value||'Not specified')+'\nMarket: '+mkt+'\nExperience: '+exp+'\nTimeframe: '+tf+(msg?'\n\nAdditional Info: '+msg:'');
+}
+function typeNote(){
+  var v=document.getElementById('csType').value, n=document.getElementById('csTypeNote');
+  n.innerHTML = v.indexOf('Indicator')===0 ? 'TradingView indicator: Technical structure from <b style="color:#f5c542">₹15,000</b> + Trade structure from <b style="color:#f5c542">₹10,000</b> = starts from <b style="color:#f5c542">₹25,000</b>.'
+    : v.indexOf('Algo')===0 ? 'MT5 algo: Technical structure from <b style="color:#f5c542">₹25,000</b> + Trade structure from <b style="color:#f5c542">₹25,000</b> = starts from <b style="color:#f5c542">₹50,000</b>.' : '';
+  if(n.innerHTML) n.innerHTML+=' Final price is confirmed after we review your rules.';
 }
 function sendSite(){
   var name=document.getElementById('csName').value.trim(), wa=document.getElementById('csWa').value.trim();
@@ -237,7 +251,7 @@ function sendSite(){
   b.disabled=true; say('Sending...',true);
   fetch('/api/custom-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     name:name, phone:wa, market:document.getElementById('csMkt').value, experience:document.getElementById('csExp').value,
-    timeframe:document.getElementById('csTf').value, details:document.getElementById('csMsg').value.trim(), website:''})})
+    timeframe:document.getElementById('csTf').value, details:(document.getElementById('csType').value?'Tool type: '+document.getElementById('csType').value+'\n\n':'')+document.getElementById('csMsg').value.trim(), website:''})})
   .then(function(r){return r.json().catch(function(){return {};});})
   .then(function(j){
     if(j&&j.ok){ say('Request received. We will contact you on WhatsApp within 24 hours.',true); b.textContent='✅ Request Sent'; }

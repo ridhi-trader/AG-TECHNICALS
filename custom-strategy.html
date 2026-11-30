@@ -88,6 +88,14 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
 .doc-box{background:var(--card);border:1px dashed rgba(245,197,66,.4);border-radius:14px;padding:20px;margin-bottom:36px;}
 .doc-box h3{font-size:15px;margin-bottom:10px;color:#fff;}
 .doc-box li{font-size:13px;color:var(--t3);line-height:1.7;margin-left:18px;}
+
+.sec-h{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:var(--g5);margin:26px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.chips{display:flex;flex-wrap:wrap;gap:8px;}
+.chip{cursor:pointer;}
+.chip input{position:absolute;opacity:0;pointer-events:none;}
+.chip span{display:inline-block;padding:8px 14px;border:1px solid var(--border);border-radius:99px;font-size:13px;color:var(--t2);background:#0d0c11;transition:all .15s;text-transform:none;letter-spacing:0;font-weight:500;}
+.chip input:checked+span{background:rgba(245,197,66,.15);border-color:var(--g5);color:var(--g5);font-weight:700;}
+.chip input:focus-visible+span{outline:2px solid var(--g5);}
 </style>
 </head>
 <body>
@@ -110,11 +118,15 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
   <div class="form-card" id="requestForm" style="margin-bottom:44px;">
     <div class="form-title">Request A Custom Tool</div>
     <div class="form-sub">Fill in your details — we'll get back to you within 24 hours.</div>
+    <div class="sec-h">1 · About you</div>
     <div class="g2">
       <div class="field"><label>Your Name</label><input id="csName" placeholder="Full Name"></div>
       <div class="field"><label>WhatsApp Number</label><input id="csWa" placeholder="+91 98765 43210" type="tel"></div>
     </div>
-    <div class="field"><label>What Do You Need? (Tool Type)</label>
+    <div class="field"><label>Trading Experience</label><select id="csExp"><option value="">Select Level</option><option>Complete Beginner</option><option>Less Than 1 Year</option><option>1–3 Years</option><option>3+ Years</option></select></div>
+
+    <div class="sec-h">2 · What do you need?</div>
+    <div class="field"><label>Tool Type</label>
       <select id="csType" onchange="typeNote()">
         <option value="">Select Tool Type</option>
         <option value="Indicator (TradingView)">Indicator (TradingView) · starts from ₹25,000</option>
@@ -122,35 +134,51 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
       </select>
       <div id="csTypeNote" style="font-size:12px;color:var(--t3);margin-top:6px;line-height:1.6;min-height:18px"></div>
     </div>
+
+    <div class="sec-h">3 · Market &amp; timeframe</div>
     <div class="g2">
-      <div class="field"><label>Primary Market</label>
-        <select id="csMkt">
-          <option value="">Select Market</option>
-          <option>Gold / XAU</option><option>Forex (EUR/USD, GBP/USD)</option>
-          <option>Bitcoin / Crypto</option><option>Indian Market (NSE/BSE)</option>
-          <option>Indices (NAS100 / SPX)</option><option>Crude Oil</option><option>Multiple Markets</option>
-        </select>
-      </div>
-      <div class="field"><label>Trading Experience</label>
-        <select id="csExp">
-          <option value="">Select Level</option>
-          <option>Complete Beginner</option><option>Less Than 1 Year</option>
-          <option>1–3 Years</option><option>3+ Years</option>
-        </select>
-      </div>
+      <div class="field"><label>Market Type</label><select id="csMkt"><option value="">Select Market</option><option>Gold / XAU</option><option>Forex (EUR/USD, GBP/USD)</option><option>Bitcoin / Crypto</option><option>Indian Market (NSE/BSE)</option><option>Indices (NAS100 / SPX / DOW)</option><option>Crude Oil</option><option>US Stocks</option><option>Multiple Markets</option></select></div>
+      <div class="field"><label>Symbols / Instruments</label><input id="csSym" placeholder="e.g. XAUUSD, EURUSD, NIFTY"></div>
     </div>
     <div class="g2">
-      <div class="field"><label>Preferred Timeframe</label>
-        <select id="csTf">
-          <option value="">Select Timeframe</option>
-          <option>Scalping (M1–M15)</option><option>Day Trading (M15–H1)</option>
-          <option>Swing Trading (H4–Daily)</option><option>Not Sure</option>
-        </select>
-      </div>
+      <div class="field"><label>Trading Style</label><select id="csTf"><option value="">Select Style</option><option>Scalping (M1–M15)</option><option>Day Trading (M15–H1)</option><option>Swing Trading (H4–Daily)</option><option>Not Sure</option></select></div>
+      <div class="field"><label>Chart Timeframe(s)</label><input id="csTfs" placeholder="e.g. M5 entry, H1 trend"></div>
     </div>
-    <div class="field"><label>Describe The Rules You Want Built</label>
-      <textarea id="csMsg" placeholder="e.g. Indicator that marks EMA 20/50 crossovers on Gold M15 with alerts, or an EA that follows these rules..."></textarea>
+    <div class="field"><label>Trading Session (optional)</label><div class="chips" data-g="sess"><label class="chip"><input type="checkbox" value="Asian"><span>Asian</span></label><label class="chip"><input type="checkbox" value="London"><span>London</span></label><label class="chip"><input type="checkbox" value="New York"><span>New York</span></label><label class="chip"><input type="checkbox" value="All day"><span>All day</span></label></div></div>
+
+    <div class="sec-h">4 · Technical structure (your entry &amp; exit rules)</div>
+    <div class="field"><label>Indicators / Concepts Used</label><div class="chips" data-g="ind"><label class="chip"><input type="checkbox" value="EMA"><span>EMA</span></label><label class="chip"><input type="checkbox" value="SMA"><span>SMA</span></label><label class="chip"><input type="checkbox" value="RSI"><span>RSI</span></label><label class="chip"><input type="checkbox" value="MACD"><span>MACD</span></label><label class="chip"><input type="checkbox" value="Bollinger Bands"><span>Bollinger Bands</span></label><label class="chip"><input type="checkbox" value="ATR"><span>ATR</span></label><label class="chip"><input type="checkbox" value="Supertrend"><span>Supertrend</span></label><label class="chip"><input type="checkbox" value="VWAP"><span>VWAP</span></label><label class="chip"><input type="checkbox" value="Stochastic"><span>Stochastic</span></label><label class="chip"><input type="checkbox" value="Fibonacci"><span>Fibonacci</span></label><label class="chip"><input type="checkbox" value="Support / Resistance"><span>Support / Resistance</span></label><label class="chip"><input type="checkbox" value="Order Block / SMC"><span>Order Block / SMC</span></label><label class="chip"><input type="checkbox" value="Candlestick patterns"><span>Candlestick patterns</span></label><label class="chip"><input type="checkbox" value="Volume"><span>Volume</span></label><label class="chip"><input type="checkbox" value="Other"><span>Other</span></label></div></div>
+    <div class="field"><label>Buy Conditions</label><textarea id="csBuy" placeholder="When should the tool mark / take a BUY? Write step by step, e.g. EMA 20 crosses above EMA 50 and RSI is above 50."></textarea></div>
+    <div class="field"><label>Sell Conditions</label><textarea id="csSell" placeholder="When should the tool mark / take a SELL?"></textarea></div>
+    <div class="field"><label>Filters (optional)</label><div class="chips" data-g="flt"><label class="chip"><input type="checkbox" value="Trend filter"><span>Trend filter</span></label><label class="chip"><input type="checkbox" value="Time / session filter"><span>Time / session filter</span></label><label class="chip"><input type="checkbox" value="News filter"><span>News filter</span></label><label class="chip"><input type="checkbox" value="Spread filter"><span>Spread filter</span></label><label class="chip"><input type="checkbox" value="Volatility filter"><span>Volatility filter</span></label><label class="chip"><input type="checkbox" value="Only one trade at a time"><span>Only one trade at a time</span></label></div></div>
+
+    <div class="sec-h">5 · Trade management</div>
+    <div class="g2">
+      <div class="field"><label>Stop Loss Type</label><select id="csSlT"><option value="">Select</option><option>Fixed pips / points</option><option>ATR based</option><option>Swing high / low (structure)</option><option>Indicator based</option><option>No stop loss</option></select></div>
+      <div class="field"><label>Stop Loss Value</label><input id="csSlV" placeholder="e.g. 30 pips, or 1.5 x ATR"></div>
     </div>
+    <div class="g2">
+      <div class="field"><label>Take Profit Type</label><select id="csTpT"><option value="">Select</option><option>Fixed pips / points</option><option>Risk : Reward ratio</option><option>Multiple targets (TP1, TP2...)</option><option>Trailing only</option><option>Indicator / opposite signal exit</option></select></div>
+      <div class="field"><label>Take Profit Value</label><input id="csTpV" placeholder="e.g. 1:2 RR, or TP1 20 pips, TP2 40 pips"></div>
+    </div>
+    <div class="g2">
+      <div class="field"><label>Lot Size / Risk</label><select id="csLotT"><option value="">Select</option><option>Fixed lot</option><option>% risk per trade</option><option>Fixed money risk per trade</option></select></div>
+      <div class="field"><label>Lot / Risk Value</label><input id="csLotV" placeholder="e.g. 0.10 lot, or 1%"></div>
+    </div>
+    <div class="field"><label>Trade Management Features</label><div class="chips" data-g="tm"><label class="chip"><input type="checkbox" value="Trailing stop"><span>Trailing stop</span></label><label class="chip"><input type="checkbox" value="Break-even"><span>Break-even</span></label><label class="chip"><input type="checkbox" value="Partial close"><span>Partial close</span></label><label class="chip"><input type="checkbox" value="Max open trades limit"><span>Max open trades limit</span></label><label class="chip"><input type="checkbox" value="Max trades per day"><span>Max trades per day</span></label><label class="chip"><input type="checkbox" value="Daily loss limit"><span>Daily loss limit</span></label><label class="chip"><input type="checkbox" value="Max drawdown stop"><span>Max drawdown stop</span></label><label class="chip"><input type="checkbox" value="Close at end of session"><span>Close at end of session</span></label><label class="chip"><input type="checkbox" value="Close before weekend"><span>Close before weekend</span></label><label class="chip"><input type="checkbox" value="Re-entry after stop loss"><span>Re-entry after stop loss</span></label></div></div>
+    <div class="g2">
+      <div class="field"><label>Max Open Trades</label><input id="csMaxT" placeholder="e.g. 1"></div>
+      <div class="field"><label>Trading Hours (optional)</label><input id="csHrs" placeholder="e.g. 13:00 to 21:00 IST"></div>
+    </div>
+    <div class="field"><label>Exit Rules (other than SL / TP)</label><textarea id="csExit" placeholder="e.g. close the trade if EMA 20 crosses back, or after 10 candles."></textarea></div>
+
+    <div class="sec-h">6 · What should it show or give you?</div>
+    <div class="field"><label>Alerts &amp; Display</label><div class="chips" data-g="out"><label class="chip"><input type="checkbox" value="Buy / Sell arrows"><span>Buy / Sell arrows</span></label><label class="chip"><input type="checkbox" value="Pop-up alert"><span>Pop-up alert</span></label><label class="chip"><input type="checkbox" value="Sound alert"><span>Sound alert</span></label><label class="chip"><input type="checkbox" value="Mobile push alert"><span>Mobile push alert</span></label><label class="chip"><input type="checkbox" value="Email alert"><span>Email alert</span></label><label class="chip"><input type="checkbox" value="Info dashboard on chart"><span>Info dashboard on chart</span></label><label class="chip"><input type="checkbox" value="Adjustable inputs (settings)"><span>Adjustable inputs (settings)</span></label><label class="chip"><input type="checkbox" value="Backtest report"><span>Backtest report</span></label><label class="chip"><input type="checkbox" value="Usage guide"><span>Usage guide</span></label></div></div>
+    <div class="g2">
+      <div class="field"><label>Source Code Needed?</label><select id="csSrc"><option value="">Select</option><option>No, only the tool</option><option>Yes, with source code</option></select></div>
+      <div class="field"><label>When Do You Need It?</label><select id="csWhen"><option value="">Select</option><option>No rush</option><option>Within 2 weeks</option><option>Within 1 week</option><option>Urgent</option></select></div>
+    </div>
+    <div class="field"><label>Anything Else</label><textarea id="csMsg" placeholder="Extra details, special cases, or links to a chart image. You can also send screenshots on WhatsApp after submitting."></textarea></div>
     <button class="btn-wa" id="csSite" onclick="sendSite()">📩 Send Request To AG Technicals (Here On Site)</button>
     <div id="csSiteMsg" role="status" aria-live="polite" style="font-size:13px;text-align:center;margin-top:10px;min-height:18px;"></div>
     <button class="btn-tg" onclick="sendWa()">💬 Send Request On WhatsApp</button>
@@ -227,14 +255,25 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
 </div>
 
 <script>
+function v(id){ var e=document.getElementById(id); return e?(e.value||'').trim():''; }
+function ch(g){ return Array.prototype.map.call(document.querySelectorAll('.chips[data-g="'+g+'"] input:checked'),function(x){return x.value;}).join(', '); }
+function specText(){
+  var L=[], add=function(k,val){ if(val) L.push(k+': '+val); };
+  add('Tool type',v('csType'));
+  L.push('--- MARKET ---');
+  add('Market',v('csMkt')); add('Symbols',v('csSym')); add('Trading style',v('csTf')); add('Timeframes',v('csTfs')); add('Session',ch('sess'));
+  L.push('--- TECHNICAL STRUCTURE ---');
+  add('Indicators / concepts',ch('ind')); add('Buy conditions',v('csBuy')); add('Sell conditions',v('csSell')); add('Filters',ch('flt'));
+  L.push('--- TRADE MANAGEMENT ---');
+  add('Stop loss',[v('csSlT'),v('csSlV')].filter(Boolean).join(' / ')); add('Take profit',[v('csTpT'),v('csTpV')].filter(Boolean).join(' / '));
+  add('Lot / risk',[v('csLotT'),v('csLotV')].filter(Boolean).join(' / ')); add('Features',ch('tm')); add('Max open trades',v('csMaxT')); add('Trading hours',v('csHrs')); add('Exit rules',v('csExit'));
+  L.push('--- OUTPUT ---');
+  add('Alerts / display',ch('out')); add('Source code',v('csSrc')); add('Needed',v('csWhen')); add('Notes',v('csMsg'));
+  return L.filter(function(l,i,a){ return !(/^---/.test(l) && (i===a.length-1 || /^---/.test(a[i+1]))); }).join('\n');
+}
 function buildMsg(){
-  const name = document.getElementById('csName').value.trim()||'Interested User';
-  const wa   = document.getElementById('csWa').value.trim();
-  const mkt  = document.getElementById('csMkt').value||'Not specified';
-  const exp  = document.getElementById('csExp').value||'Not specified';
-  const tf   = document.getElementById('csTf').value||'Not specified';
-  const msg  = document.getElementById('csMsg').value.trim();
-  return 'Hi AG Technicals!\n\nI want a Custom Indicator / Algo.\n\nName: '+name+(wa?'\nWhatsApp: '+wa:'')+'\nTool type: '+(document.getElementById('csType').value||'Not specified')+'\nMarket: '+mkt+'\nExperience: '+exp+'\nTimeframe: '+tf+(msg?'\n\nAdditional Info: '+msg:'');
+  var name=v('csName')||'Interested User', wa=v('csWa');
+  return 'Hi AG Technicals!\n\nI want a Custom Indicator / Algo.\n\nName: '+name+(wa?'\nWhatsApp: '+wa:'')+'\nExperience: '+(v('csExp')||'Not specified')+'\n\n'+specText();
 }
 function typeNote(){
   var v=document.getElementById('csType').value, n=document.getElementById('csTypeNote');
@@ -251,7 +290,7 @@ function sendSite(){
   b.disabled=true; say('Sending...',true);
   fetch('/api/custom-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     name:name, phone:wa, market:document.getElementById('csMkt').value, experience:document.getElementById('csExp').value,
-    timeframe:document.getElementById('csTf').value, details:(document.getElementById('csType').value?'Tool type: '+document.getElementById('csType').value+'\n\n':'')+document.getElementById('csMsg').value.trim(), website:''})})
+    timeframe:(v('csTf')+(v('csTfs')?' / '+v('csTfs'):'')).slice(0,80), details:specText(), website:''})})
   .then(function(r){return r.json().catch(function(){return {};});})
   .then(function(j){
     if(j&&j.ok){ say('Request received. We will contact you on WhatsApp within 24 hours.',true); b.textContent='✅ Request Sent'; }

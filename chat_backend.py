@@ -2609,7 +2609,7 @@ async def custom_request(req: CustomReq, request: Request):
     if len(name) < 2: return JSONResponse({"ok": False, "error": "Please enter your name."})
     if sum(ch.isdigit() for ch in phone) < 8: return JSONResponse({"ok": False, "error": "Please enter your WhatsApp number."})
     market = (req.market or "")[:80]; exp = (req.experience or "")[:80]; tf = (req.timeframe or "")[:80]
-    details = (req.details or "").strip()[:2000]
+    details = (req.details or "").strip()[:6000]
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False, "error": "Could not save right now. Please use WhatsApp or Telegram below."})
     try:

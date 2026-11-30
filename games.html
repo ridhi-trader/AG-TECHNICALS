@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Trading Games — AG Technicals</title>
+<meta name="description" content="Free trading mini games: lot size sprint, candle patterns, replay trader, discipline check and more. Practice and fun only, no prizes, no real money.">
+<link rel="canonical" href="https://www.agtechnicals.com/games">
+<link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#0b0b0b;--g5:#f5c542;--g4:#c9960c;--t1:#fff;--t2:#e5e5e5;--t3:#bdbdbd;--border:#262626;--green:#34d399;--red:#ef4444;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--t1);font-family:'Inter',sans-serif;min-height:100vh;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(0,0,0,.95);backdrop-filter:blur(12px);z-index:10;}
+.logo{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:800;color:var(--g5);text-decoration:none;}
+.nl a{font-size:13px;color:var(--t3);text-decoration:none;margin-left:18px;}
+.nl a:hover{color:var(--g5);}
+.wrap{max-width:900px;margin:0 auto;padding:34px 16px 90px;}
+.tag{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--g5);text-transform:uppercase;text-align:center;margin-bottom:8px;}
+h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(28px,5vw,42px);font-weight:800;text-align:center;margin-bottom:8px;}
+h1 span{color:var(--g5);}
+.sub{color:var(--t3);font-size:15px;line-height:1.7;text-align:center;max-width:620px;margin:0 auto 28px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;}
+.gc{background:linear-gradient(160deg,#111,#070707);border:1px solid rgba(245,197,66,.25);border-radius:16px;padding:20px;cursor:pointer;text-align:left;color:inherit;font:inherit;transition:transform .15s,border-color .15s,box-shadow .15s;}
+.gc:hover,.gc:focus-visible{transform:translateY(-3px);border-color:var(--g5);box-shadow:0 8px 30px rgba(245,197,66,.15);outline:none;}
+.gc .e{font-size:34px;margin-bottom:8px;}
+.gc h3{font-family:'Space Grotesk',sans-serif;font-size:18px;margin-bottom:6px;}
+.gc p{font-size:13px;color:var(--t3);line-height:1.55;margin-bottom:12px;}
+.gc .b{font-size:12px;color:var(--g5);font-weight:700;}
+.panel{display:none;}
+.panel.on{display:block;}
+.back{background:none;border:1px solid var(--border);color:var(--t2);border-radius:10px;padding:8px 16px;cursor:pointer;font-size:13px;margin-bottom:16px;}
+.back:hover{border-color:var(--g5);color:var(--g5);}
+.box{background:var(--card);border:1px solid rgba(245,197,66,.3);border-radius:18px;padding:22px 20px;}
+.box h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin-bottom:4px;}
+.how{font-size:13px;color:var(--t3);line-height:1.6;margin-bottom:16px;}
+.hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--t3);margin-bottom:12px;}
+.hud b{color:var(--g5);}
+.btn{background:linear-gradient(135deg,#c9960c,#f5c542);color:#000;font-weight:800;font-size:15px;border:none;border-radius:10px;padding:12px 26px;cursor:pointer;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.opt{display:block;width:100%;text-align:left;background:#0d0c11;border:1px solid var(--border);color:var(--t1);border-radius:10px;padding:13px 16px;margin-bottom:10px;font-size:15px;cursor:pointer;font-family:inherit;}
+.opt:hover:not(:disabled){border-color:var(--g5);}
+.opt.ok{border-color:var(--green);background:rgba(52,211,153,.14);}
+.opt.bad{border-color:var(--red);background:rgba(239,68,68,.14);}
+.fb{font-size:14px;line-height:1.6;min-height:24px;margin:10px 0;color:var(--t2);}
+.q{font-size:17px;font-weight:600;line-height:1.5;margin-bottom:14px;}
+.chart{width:100%;max-width:460px;display:block;margin:0 auto 14px;background:#050505;border:1px solid var(--border);border-radius:12px;}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;}
+.sm{background:none;border:1px solid var(--g4);color:var(--g5);border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;font-size:14px;}
+.sm:hover:not(:disabled){background:rgba(245,197,66,.1);}
+.sm:disabled{opacity:.4;cursor:not-allowed;}
+.sm.g{border-color:var(--green);color:var(--green);} .sm.r{border-color:var(--red);color:var(--red);}
+.res{text-align:center;padding:10px 0;}
+.res .big{font-family:'Space Grotesk',sans-serif;font-size:44px;font-weight:800;color:var(--g5);margin:6px 0;}
+input[type=range]{width:100%;accent-color:#f5c542;}
+input.txt{width:100%;background:#0d0c11;border:1px solid var(--border);border-radius:10px;padding:13px 16px;color:#fff;font-size:18px;letter-spacing:3px;text-transform:uppercase;outline:none;font-family:inherit;}
+input.txt:focus{border-color:var(--g5);}
+.tiles{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0;}
+.tile{width:42px;height:48px;border:1px solid var(--g4);border-radius:8px;display:flex;align-items:center;justify-content:center;font:800 22px 'Space Grotesk',sans-serif;color:var(--g5);background:#111;}
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:320px;margin:14px auto;}
+.pad{height:110px;border:none;border-radius:16px;cursor:pointer;opacity:.45;transition:opacity .1s,transform .1s;font-weight:800;font-size:15px;color:#000;}
+.pad.lit{opacity:1;transform:scale(1.04);box-shadow:0 0 30px currentColor;}
+.zone{position:relative;height:260px;width:90px;margin:10px auto;border:1px solid var(--border);border-radius:12px;background:#050505;overflow:hidden;}
+.zone .z{position:absolute;left:0;right:0;background:rgba(52,211,153,.18);border-top:1px dashed var(--green);border-bottom:1px dashed var(--green);}
+.zone .m{position:absolute;left:8px;right:8px;height:6px;border-radius:3px;background:var(--g5);box-shadow:0 0 14px var(--g5);}
+.note{font-size:11px;color:#8c8c8c;line-height:1.6;margin-top:30px;text-align:center;}
+a.more{color:var(--g5);}
+</style>
+</head>
+<body>
+<nav><a class="logo" href="/">AG Technicals</a><span class="nl"><a href="/rewards">Rewards</a><a href="/">← Back to site</a></span></nav>
+<div class="wrap">
+  <div class="tag">Free · Just for fun</div>
+  <h1>Trading <span>Games</span></h1>
+  <p class="sub">Ten quick games built around how trading really works: lot sizes, candles, risk, discipline and emotions. Practice and play. No prizes, no money, nothing to pay.</p>
+  <div id="hub" class="grid"></div>
+  <p class="sub" style="margin-top:26px;font-size:13px">More games (Memory Match, 2048, Snake, Daily Quiz) are on the <a class="more" href="/rewards">Rewards page</a>.</p>
+  <div id="play" class="panel"><button class="back" id="bk">← All games</button><div class="box" id="gbox"></div></div>
+  <p class="note">These games use made-up random data and are for learning and fun only. They are not trading advice, signals or a promise of any result. AG Technicals provides software and education.</p>
+</div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i);};
+  function best(k){ try{ return Number(localStorage.getItem('ag_g_'+k)||0); }catch(e){ return 0; } }
+  function save(k,v){ try{ localStorage.setItem('ag_g_'+k,String(v)); }catch(e){} }
+  function R(a,b){ return a+Math.random()*(b-a); }
+  function RI(a,b){ return Math.floor(R(a,b+1)); }
+  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+  function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function gauss(){ return (Math.random()+Math.random()+Math.random()+Math.random()-2)/0.58; }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  var box=$('gbox'), cleanup=null, curId='';
+  function head(g){ box.innerHTML='<h2>'+g.e+' '+esc(g.t)+'</h2><div class="how">'+g.how+'</div><div id="gm"></div>'; return $('gm'); }
+  function finish(root,g,score,msg){
+    var prev=best(g.id), nb=score>prev; if(nb) save(g.id,score);
+    root.innerHTML='<div class="res"><div>'+(msg||'Game over')+'</div><div class="big">'+score+' '+(g.unit||'pts')+'</div><div class="fb">'+(nb?'New best score!':'Your best: '+prev+' '+(g.unit||'pts'))+'</div><button class="btn" id="again">Play again</button></div>';
+    $('again').onclick=function(){ open(g); }; renderHub();
+  }
+  /* generic multiple choice rounds */
+  function runQuiz(root,g,rounds,make,secs){
+    var n=0,score=0,tm=null,left=0;
+    function next(){
+      if(n>=rounds) return finish(root,g,score,'Round complete');
+      n++; var q=make(); left=secs||0; var done=false;
+      root.innerHTML='<div class="hud"><span>Question <b>'+n+'/'+rounds+'</b></span><span>Score <b id="sc">'+score+'</b></span>'+(secs?'<span>Time <b id="tl">'+left+'</b>s</span>':'')+'</div><div class="q">'+q.html+'</div><div id="os"></div><div class="fb" id="fb"></div>';
+      var os=$('os');
+      shuffle(q.opts).forEach(function(o){ var b=document.createElement('button'); b.className='opt'; b.textContent=o.t; b.onclick=function(){ resolve(o,b); }; os.appendChild(b); });
+      function resolve(o,b){
+        if(done) return; done=true; clearInterval(tm);
+        Array.prototype.forEach.call(os.children,function(x){ x.disabled=true; if(q.opts.some(function(p){return p.ok&&p.t===x.textContent;})) x.classList.add('ok'); });
+        if(o&&o.ok){ score+=10+(secs?left:0); $('fb').innerHTML='✅ Correct. '+q.explain; } else { if(b) b.classList.add('bad'); $('fb').innerHTML=(o?'❌ Not quite. ':'⏱️ Time up. ')+q.explain; }
+        $('sc').textContent=score; var nx=document.createElement('button'); nx.className='btn'; nx.textContent=n>=rounds?'See result':'Next'; nx.onclick=next; $('fb').appendChild(document.createElement('br')); $('fb').appendChild(nx);
+      }
+      if(secs){ tm=setInterval(function(){ left--; var t=$('tl'); if(t) t.textContent=left; if(left<=0) resolve(null); },1000); }
+    }
+    cleanup=function(){ clearInterval(tm); };
+    next();
+  }
+  /* candle svg: cs = [[o,h,l,c],...] values 0..100 */
+  function candleSvg(cs,opt){
+    opt=opt||{}; var W=300,H=180,n=cs.length,cw=W/n, s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">';
+    var mn=Math.min.apply(null,cs.map(function(c){return c[2];})), mx=Math.max.apply(null,cs.map(function(c){return c[1];})); var pad=8;
+    function y(v){ return H-pad-(v-mn)/(mx-mn||1)*(H-2*pad); }
+    cs.forEach(function(c,i){ var x=i*cw+cw/2, up=c[3]>=c[0], col=up?'#34d399':'#ef4444', bw=Math.min(cw*0.6,28);
+      s+='<g data-i="'+i+'" style="cursor:'+(opt.click?'pointer':'default')+'"><rect x="'+(i*cw)+'" y="0" width="'+cw+'" height="'+H+'" fill="transparent"/>'
+       +'<line x1="'+x+'" x2="'+x+'" y1="'+y(c[1])+'" y2="'+y(c[2])+'" stroke="'+col+'" stroke-width="2"/>'
+       +'<rect x="'+(x-bw/2)+'" y="'+Math.min(y(c[0]),y(c[3]))+'" width="'+bw+'" height="'+Math.max(2,Math.abs(y(c[0])-y(c[3])))+'" fill="'+col+'" rx="1"/></g>'; });
+    return s+'</svg>';
+  }
+  function walk(n,start,vol){ var out=[],p=start; for(var i=0;i<n;i++){ var o=p,c=o*(1+gauss()*vol), h=Math.max(o,c)*(1+Math.random()*vol*0.6), l=Math.min(o,c)*(1-Math.random()*vol*0.6); out.push([o,h,l,c]); p=c; } return out; }
+
+  var GAMES=[];
+  /* 1 Lot Size Sprint */
+  GAMES.push({id:'lot',e:'📏',t:'Lot Size Sprint',unit:'pts',desc:'Work out the right lot size before the timer runs out.',how:'Risk money = account x risk %. Lot = risk money ÷ (stop loss pips x $10 pip value per 1.00 lot). 15 seconds a question, faster means more points.',
+   start:function(root,g){ runQuiz(root,g,8,function(){
+     var acc=pick([5000,10000,25000,50000]), rp=pick([0.5,1,2]), sl=pick([10,15,20,25,30,40,50]);
+     var risk=acc*rp/100, lot=Math.round(risk/(sl*10)*100)/100;
+     var cand=[lot*10,lot/10,lot*2,lot/2,lot*5,lot*3].map(function(x){return Math.max(0.01,Math.round(x*100)/100);}).filter(function(x,i,a){return x!==lot&&a.indexOf(x)===i;});
+     var opts=[{t:lot.toFixed(2)+' lot',ok:true}].concat(shuffle(cand).slice(0,3).map(function(x){return {t:x.toFixed(2)+' lot'};}));
+     return {html:'Account <b>$'+acc.toLocaleString('en-US')+'</b> · Risk <b>'+rp+'%</b> · Stop loss <b>'+sl+' pips</b><br><span style="font-size:13px;color:var(--t3)">1 pip = $10 per 1.00 lot. Which lot size keeps the risk at '+rp+'%?</span>',opts:opts,explain:'Risk $'+risk.toFixed(0)+' ÷ ('+sl+' pips x $10) = <b>'+lot.toFixed(2)+' lot</b>.'};
+   },15); }});
+  /* 2 Pattern Spotter */
+  var PAT={
+   'Hammer':[[70,72,60,62],[62,64,50,52],[40,48,15,46]],
+   'Shooting Star':[[30,40,28,38],[38,50,36,48],[60,88,52,54]],
+   'Doji':[[40,52,38,50],[50,64,48,62],[62,82,42,62.5]],
+   'Bullish Engulfing':[[70,72,58,60],[56,57,46,48],[44,62,42,60]],
+   'Bearish Engulfing':[[30,42,28,40],[44,58,43,56],[58,60,40,42]],
+   'Morning Star':[[80,82,58,60],[60,62,44,46],[40,42,36,38],[40,70,38,68]],
+   'Evening Star':[[30,52,28,50],[50,66,48,64],[68,72,66,70],[66,68,40,44]],
+   'Marubozu (bullish)':[[40,44,36,42],[42,48,40,46],[46,82,46,82]]
+  };
+  GAMES.push({id:'pat',e:'🕯️',t:'Pattern Spotter',unit:'pts',desc:'Name the candlestick pattern on the chart.',how:'Look at the last candles and pick the right pattern name. 10 questions, 12 seconds each.',
+   start:function(root,g){ runQuiz(root,g,10,function(){
+     var names=Object.keys(PAT), nm=pick(names), others=shuffle(names.filter(function(x){return x!==nm;})).slice(0,3);
+     var tips={'Hammer':'Small body at the top with a long lower wick after a fall.','Shooting Star':'Small body at the bottom with a long upper wick after a rise.','Doji':'Open and close almost the same, showing indecision.','Bullish Engulfing':'A green candle fully covers the previous red one.','Bearish Engulfing':'A red candle fully covers the previous green one.','Morning Star':'Big red, small candle, then big green.','Evening Star':'Big green, small candle, then big red.','Marubozu (bullish)':'A strong green candle with almost no wicks.'};
+     return {html:'Which pattern is this?'+candleSvg(PAT[nm].map(function(c){return c.map(function(v){return v+RI(-1,1)*0.2;});})),opts:[{t:nm,ok:true}].concat(others.map(function(x){return {t:x};})),explain:tips[nm]};
+   },12); }});
+  /* 3 Swing Spotter */
+  GAMES.push({id:'swing',e:'🎯',t:'Swing Spotter',unit:'pts',desc:'Tap the highest high or the lowest low, fast.',how:'A chart appears. Tap the candle with the highest high (or the lowest low, as asked) before the time runs out. The clock gets faster each round.',
+   start:function(root,g){
+     var n=0,score=0,tm=null; cleanup=function(){ clearInterval(tm); };
+     function next(){
+       if(n>=10) return finish(root,g,score,'Sharp eyes');
+       n++; var cs=walk(24,100,0.012), hi=n%2===1, idx=0; cs.forEach(function(c,i){ if(hi?c[1]>cs[idx][1]:c[2]<cs[idx][2]) idx=i; });
+       var secs=Math.max(3,9-n*0.5), left=secs;
+       root.innerHTML='<div class="hud"><span>Round <b>'+n+'/10</b></span><span>Score <b>'+score+'</b></span><span>Time <b id="tl">'+secs.toFixed(0)+'</b>s</span></div><div class="q">Tap the candle with the '+(hi?'<b style="color:var(--green)">HIGHEST high</b>':'<b style="color:var(--red)">LOWEST low</b>')+'</div>'+candleSvg(cs,{click:1})+'<div class="fb" id="fb"></div>';
+       var done=false;
+       function end(ok,i){ if(done) return; done=true; clearInterval(tm); if(ok) score+=10+Math.round(left); var gs=root.querySelectorAll('g[data-i]'); if(gs[idx]) gs[idx].querySelector('rect:last-child').setAttribute('stroke','#f5c542'); $('fb').innerHTML=(ok?'✅ Yes!':(i===null?'⏱️ Time up.':'❌ Not that one.')+' The right candle is outlined.')+'<br>'; var b=document.createElement('button'); b.className='btn'; b.textContent=n>=10?'See result':'Next'; b.onclick=next; $('fb').appendChild(b); }
+       root.querySelectorAll('g[data-i]').forEach(function(el){ el.onclick=function(){ var i=Number(el.getAttribute('data-i')); end(i===idx,i); }; });
+       tm=setInterval(function(){ left-=0.25; var t=$('tl'); if(t) t.textContent=Math.max(0,Math.ceil(left)); if(left<=0) end(false,null); },250);
+     }
+     next(); }});
+  /* 4 Replay Trader */
+  GAMES.push({id:'rep',e:'⏪',t:'Replay Trader',unit:'%',desc:'Practice with paper money on a random chart, one candle at a time.',how:'You have $10,000 of paper money. Press Buy or Sell, then step candle by candle. Close when you decide. A safety stop-loss (1.5%) can protect you. Chart data is random, this is only practice.',
+   start:function(root,g){
+     var data=walk(110,1000,0.007), i=30, end=95, cash=10000, pos=0, entry=0, units=10, sl=0, trades=0, auto=true, peak=10000, dd=0;
+     function eq(){ var p=data[i][3]; return cash+(pos?pos*(p-entry)*units:0); }
+     function closeAt(p){ cash+=pos*(p-entry)*units; pos=0; trades++; }
+     function draw(){
+       var w=data.slice(Math.max(0,i-39),i+1), mn=Math.min.apply(null,w.map(function(c){return c[2];})), mx=Math.max.apply(null,w.map(function(c){return c[1];})), W=300,H=190,cw=W/40;
+       function y(v){ return H-8-(v-mn)/(mx-mn||1)*(H-16); }
+       var s='<svg class="chart" viewBox="0 0 300 190">';
+       w.forEach(function(c,k){ var x=k*cw+cw/2, col=c[3]>=c[0]?'#34d399':'#ef4444'; s+='<line x1="'+x+'" x2="'+x+'" y1="'+y(c[1])+'" y2="'+y(c[2])+'" stroke="'+col+'"/><rect x="'+(x-2.5)+'" y="'+Math.min(y(c[0]),y(c[3]))+'" width="5" height="'+Math.max(1,Math.abs(y(c[0])-y(c[3])))+'" fill="'+col+'"/>'; });
+       if(pos){ s+='<line x1="0" x2="300" y1="'+y(entry)+'" y2="'+y(entry)+'" stroke="#f5c542" stroke-dasharray="4 3"/>'; if(auto&&sl) s+='<line x1="0" x2="300" y1="'+y(sl)+'" y2="'+y(sl)+'" stroke="#ef4444" stroke-dasharray="2 3"/>'; }
+       $('rc').innerHTML=s+'</svg>';
+       var e=eq(); peak=Math.max(peak,e); dd=Math.max(dd,(peak-e)/peak*100);
+       $('rh').innerHTML='<span>Candle <b>'+(i-29)+'/'+(end-29)+'</b></span><span>Equity <b>$'+e.toFixed(0)+'</b></span><span>Position <b>'+(pos>0?'BUY':pos<0?'SELL':'none')+'</b></span>';
+       $('rb').disabled=!!pos; $('rs').disabled=!!pos; $('rx').disabled=!pos;
+     }
+     function open(d){ pos=d; entry=data[i][3]; sl=entry*(1-d*0.015); draw(); }
+     function fin(){ if(pos) closeAt(data[i][3]); var ret=(cash-10000)/100; $('rn').disabled=true; var sc=Math.round(ret*10)/10; root.insertAdjacentHTML('beforeend','<div class="fb">Finished. Trades taken: '+trades+'. Biggest drop from peak: '+dd.toFixed(1)+'%.</div>'); setTimeout(function(){ finish(root,g,sc,'Final result ('+trades+' trades, max drop '+dd.toFixed(1)+'%)'); },900); }
+     function step(k){ for(var j=0;j<k&&i<end;j++){ i++; if(pos&&auto){ var c=data[i]; if(pos>0&&c[2]<=sl){ closeAt(sl); } else if(pos<0&&c[1]>=sl){ closeAt(sl); } } } draw(); if(i>=end) fin(); }
+     root.innerHTML='<div class="hud" id="rh"></div><div id="rc"></div><div class="row"><button class="sm g" id="rb">Buy</button><button class="sm r" id="rs">Sell</button><button class="sm" id="rx">Close</button><button class="sm" id="rn">Next candle ▶</button><button class="sm" id="r5">Skip 5 ▶▶</button></div><label style="font-size:13px;color:var(--t3)"><input type="checkbox" id="ra" checked> Safety stop-loss 1.5%</label>';
+     $('rb').onclick=function(){ open(1); }; $('rs').onclick=function(){ open(-1); }; $('rx').onclick=function(){ closeAt(data[i][3]); draw(); };
+     $('rn').onclick=function(){ step(1); }; $('r5').onclick=function(){ step(5); }; $('ra').onchange=function(){ auto=this.checked; draw(); };
+     draw(); }});
+  /* 5 Discipline Check */
+  var DISC=[
+   ['Your trade hits the stop loss. Two minutes later a setup appears that is not in your plan.',[['Take it fast to win the money back',0,'Revenge trades usually break the plan and grow the loss.'],['Take it with half size',1,'Better than full size, but it is still outside the plan.'],['Skip it and wait for a planned setup',2,'Correct. The plan decides, not the last loss.']]],
+   ['Price is moving close to your stop loss. You feel like moving the stop further away.',[['Move it, price will turn back',0,'Moving a stop away turns a small loss into a big one.'],['Close half by hand',1,'Not terrible, but you changed the plan mid trade.'],['Leave it. The stop was set for a reason',2,'Correct. Accept the planned loss.']]],
+   ['You won three trades in a row and feel unbeatable.',[['Double the size on the next trade',0,'Overconfidence after a streak is a classic account killer.'],['Keep normal size and the same rules',2,'Correct. Size does not depend on mood.'],['Stop trading for the week',1,'Safe, but a streak is not a reason to quit.']]],
+   ['You hit your daily loss limit at 11 AM.',[['Keep trading to win it back',0,'The daily limit exists to stop exactly this.'],['Trade smaller for the rest of the day',1,'Better, but the limit says stop.'],['Stop for the day and review',2,'Correct. Protect your capital and your head.']]],
+   ['A social media post says a coin will go 10x. It is not in your plan.',[['Buy big before it flies',0,'Hype is not a plan.'],['Buy a small amount just in case',1,'Still outside your rules.'],['Ignore it and follow your plan',2,'Correct. Your own rules come first.']]],
+   ['Your trade is in profit near the target and you fear a pullback.',[['Close it early out of fear',1,'Understandable, but the plan had a target.'],['Follow your plan: target or trailing stop',2,'Correct. Let the rules manage it.'],['Add more size because it is working',0,'Adding at the end of a move raises risk.']]],
+   ['Big news comes in 5 minutes. You are flat (no trade open).',[['Open a big trade before it',0,'News spikes can jump past stops.'],['Check what your plan says about news',2,'Correct. Know your rule before the spike.'],['Open a small one to be involved',1,'Still a gamble if your plan avoids news.']]],
+   ['After a losing streak you want to change your whole strategy today.',[['Change it right now',0,'A short streak is normal. Changing in anger is not a test.'],['Review your last 20 trades in the journal first',2,'Correct. Decide from data, not from feelings.'],['Take a random week off',1,'Rest helps, but a review helps more.']]]
+  ];
+  GAMES.push({id:'disc',e:'🧘',t:'Discipline Check',unit:'/16',desc:'8 real-life situations. Do you keep your cool?',how:'Each situation tests how you behave, not how you analyse. Pick what a disciplined trader would do. Best answer gives 2 points.',
+   start:function(root,g){ var n=0,score=0,qs=shuffle(DISC);
+     function next(){
+       if(n>=8){ var rank=score>=14?'Zen Master 🧘':score>=11?'Disciplined 💪':score>=7?'Learning 📘':'Emotional 🎢'; return finish(root,g,score,'Your trader mind: '+rank); }
+       var q=qs[n]; n++;
+       root.innerHTML='<div class="hud"><span>Situation <b>'+n+'/8</b></span><span>Points <b>'+score+'</b></span></div><div class="q">'+esc(q[0])+'</div><div id="os"></div><div class="fb" id="fb"></div>';
+       shuffle(q[1]).forEach(function(o){ var b=document.createElement('button'); b.className='opt'; b.textContent=o[0]; b.onclick=function(){ Array.prototype.forEach.call($('os').children,function(x){x.disabled=true;}); if(o[1]===2) b.classList.add('ok'); else if(o[1]===0) b.classList.add('bad'); score+=o[1]; $('fb').innerHTML=(o[1]===2?'✅ ':o[1]===1?'🟡 ':'❌ ')+esc(o[2])+'<br>'; var nb=document.createElement('button'); nb.className='btn'; nb.textContent=n>=8?'See result':'Next'; nb.onclick=next; $('fb').appendChild(nb); }; $('os').appendChild(b); });
+     } next(); }});
+  /* 6 R:R Builder */
+  GAMES.push({id:'rr',e:'⚖️',t:'Risk-Reward Builder',unit:'pts',desc:'Place the target to hit the exact reward ratio.',how:'Entry and stop loss are fixed. Slide the take-profit so the reward is exactly the asked multiple of the risk (for example 1:2 means reward is 2 times the risk). 6 rounds, 100 points each.',
+   start:function(root,g){ var n=0,score=0;
+     function next(){
+       if(n>=6) return finish(root,g,score,'Ratio master');
+       n++; var long=Math.random()>.5, risk=RI(8,18), target=pick([1,1.5,2,2.5,3]), entry=50, sl=entry+(long?-risk:risk);
+       function ypos(v){ return 190-v*1.8; }
+       root.innerHTML='<div class="hud"><span>Round <b>'+n+'/6</b></span><span>Score <b>'+score+'</b></span></div><div class="q">'+(long?'BUY':'SELL')+' trade. Make the reward <b style="color:var(--g5)">1 : '+target+'</b></div><svg class="chart" viewBox="0 0 300 190" id="rsv"></svg><input type="range" id="sl" min="1" max="45" step="0.5" value="10"><div class="fb" id="fb"></div><button class="btn" id="lock">Lock target</button>';
+       function draw(){ var d=Number($('sl').value), tp=entry+(long?d:-d), rr=d/risk;
+         $('rsv').innerHTML='<line x1="0" x2="300" y1="'+ypos(entry)+'" y2="'+ypos(entry)+'" stroke="#f5c542" stroke-width="2"/><text x="6" y="'+(ypos(entry)-5)+'" fill="#f5c542" font-size="11">ENTRY</text><line x1="0" x2="300" y1="'+ypos(sl)+'" y2="'+ypos(sl)+'" stroke="#ef4444" stroke-width="2" stroke-dasharray="5 3"/><text x="6" y="'+(ypos(sl)+(long?14:-5))+'" fill="#ef4444" font-size="11">STOP LOSS (risk '+risk+')</text><line x1="0" x2="300" y1="'+ypos(tp)+'" y2="'+ypos(tp)+'" stroke="#34d399" stroke-width="2" stroke-dasharray="5 3"/><text x="6" y="'+(ypos(tp)+(long?14:-5))+'" fill="#34d399" font-size="11">TARGET</text>';
+         $('fb').textContent='Your ratio now: 1 : '+rr.toFixed(2); }
+       $('sl').oninput=draw; draw();
+       $('lock').onclick=function(){ var rr=Number($('sl').value)/risk, pts=Math.max(0,Math.round(100-Math.abs(rr-target)*60)); score+=pts; $('sl').disabled=true; this.remove(); $('fb').innerHTML='You made 1 : '+rr.toFixed(2)+' (asked 1 : '+target+'). <b>+'+pts+'</b><br>'; var b=document.createElement('button'); b.className='btn'; b.textContent=n>=6?'See result':'Next'; b.onclick=next; $('fb').appendChild(b); };
+     } next(); }});
+  /* 7 Recovery Maths */
+  GAMES.push({id:'rec',e:'📉',t:'Recovery Maths',unit:'pts',desc:'You lost X%. How much must you gain to get back to zero?',how:'Most people guess wrong. Slide to the gain (in %) needed to return to the starting balance. The closer you are, the more points.',
+   start:function(root,g){ var n=0,score=0,losses=shuffle([10,20,25,33,50,60,75,90]).slice(0,6);
+     function next(){
+       if(n>=6) return finish(root,g,score,'Maths done');
+       var L=losses[n]; n++; var need=L/(100-L)*100;
+       root.innerHTML='<div class="hud"><span>Round <b>'+n+'/6</b></span><span>Score <b>'+score+'</b></span></div><div class="q">Your account falls <b style="color:var(--red)">'+L+'%</b>. What gain brings it back to the start?</div><div style="text-align:center;font:800 34px Space Grotesk,sans-serif;color:var(--g5)" id="rv">100%</div><input type="range" id="sl" min="1" max="1000" value="100"><div class="fb" id="fb"></div><button class="btn" id="lock">Check</button>';
+       $('sl').oninput=function(){ $('rv').textContent=this.value+'%'; };
+       $('lock').onclick=function(){ var a=Number($('sl').value), err=Math.abs(a-need)/need, pts=Math.max(0,Math.round(100*(1-err*1.2))); score+=pts; $('sl').disabled=true; this.remove(); $('fb').innerHTML='Answer: <b>+'+need.toFixed(0)+'%</b> (you said '+a+'%). <b>+'+pts+'</b><br><span style="font-size:13px;color:var(--t3)">A smaller balance needs a bigger percentage to recover. That is why protecting capital matters.</span><br>'; var b=document.createElement('button'); b.className='btn'; b.textContent=n>=6?'See result':'Next'; b.onclick=next; $('fb').appendChild(b); };
+     } next(); }});
+  /* 8 Candle Simon */
+  GAMES.push({id:'sim',e:'🔁',t:'Candle Memory',unit:'levels',desc:'Remember the candle sequence and repeat it.',how:'The four candles light up in a pattern. Repeat it in the same order. Each level adds one more step.',
+   start:function(root,g){
+     var seq=[],pos=0,busy=true,names=[['Bull','#34d399',440],['Bear','#ef4444',330],['Wick','#38bdf8',550],['Gap','#f5c542',660]], ac=null, tm=[];
+     cleanup=function(){ tm.forEach(clearTimeout); };
+     function beep(f){ try{ ac=ac||new (window.AudioContext||window.webkitAudioContext)(); var o=ac.createOscillator(),gn=ac.createGain(); o.frequency.value=f; gn.gain.value=.05; o.connect(gn); gn.connect(ac.destination); o.start(); setTimeout(function(){o.stop();},220); }catch(e){} }
+     root.innerHTML='<div class="hud"><span>Level <b id="lv">0</b></span></div><div class="pads" id="pd"></div><div class="fb" id="fb" style="text-align:center">Watch…</div>';
+     names.forEach(function(nm,i){ var b=document.createElement('button'); b.className='pad'; b.style.background=nm[1]; b.style.color=nm[1]; b.innerHTML='<span style="color:#000">'+nm[0]+'</span>'; b.onclick=function(){ if(busy) return; flash(i); if(seq[pos]===i){ pos++; if(pos===seq.length){ busy=true; $('fb').textContent='Good!'; tm.push(setTimeout(add,700)); } } else { finish(root,g,seq.length-1,'Wrong candle'); } }; $('pd').appendChild(b); });
+     function flash(i){ var b=$('pd').children[i]; b.classList.add('lit'); beep(names[i][2]); tm.push(setTimeout(function(){ b.classList.remove('lit'); },300)); }
+     function add(){ seq.push(RI(0,3)); $('lv').textContent=seq.length; pos=0; busy=true; $('fb').textContent='Watch…'; seq.forEach(function(s,k){ tm.push(setTimeout(function(){ flash(s); },700+k*600)); }); tm.push(setTimeout(function(){ busy=false; $('fb').textContent='Your turn'; },700+seq.length*600)); }
+     add(); }});
+  /* 9 Bull Run Tapper */
+  GAMES.push({id:'bull',e:'🐂',t:'Bull Run Tapper',unit:'pts',desc:'Tap to keep the price in the green zone while bears push it down.',how:'Tap the big button (or press Space) to push the price up. Bears pull it down harder each second. Stay inside the green zone to score. Fall to zero and you are liquidated. Do not push too far up either, above the zone gives no points.',
+   start:function(root,g){
+     var p=55,t=0,score=0,tm=null,over=false;
+     root.innerHTML='<div class="hud"><span>Time <b id="tt">30</b>s</span><span>Score <b id="ts">0</b></span></div><div class="zone" id="zn"><div class="z" style="bottom:40%;height:35%"></div><div class="m" id="mk"></div></div><div style="text-align:center"><button class="btn" id="tp" style="width:70%;padding:18px;font-size:18px">🐂 PUSH UP</button></div><div class="fb" id="fb" style="text-align:center">Keep the marker in the green band.</div>';
+     function upd(){ $('mk').style.bottom='calc('+p+'% - 3px)'; }
+     function tap(){ if(over) return; p=Math.min(100,p+7); upd(); }
+     $('tp').onclick=tap; function key(e){ if(e.code==='Space'){ e.preventDefault(); tap(); } } document.addEventListener('keydown',key);
+     cleanup=function(){ clearInterval(tm); document.removeEventListener('keydown',key); };
+     upd();
+     tm=setInterval(function(){ t+=0.1; p-= (0.8+t*0.08)*(0.6+Math.random()*0.9); if(p>40&&p<75) score+=1; $('ts').textContent=score; $('tt').textContent=Math.max(0,Math.ceil(30-t)); upd();
+       if(p<=0){ over=true; cleanup(); finish(root,g,score,'Liquidated! 💥'); } else if(t>=30){ over=true; cleanup(); finish(root,g,score+50,'You survived the bear attack 🐂'); } },100);
+   }});
+  /* 10 Jargon Scramble */
+  var WORDS=[['LEVERAGE','Borrowed power that magnifies both gains and losses'],['SPREAD','Difference between buy and sell price'],['BREAKOUT','Price moving out of a range or level'],['LIQUIDITY','How easily you can buy or sell without moving the price'],['DRAWDOWN','Fall from the highest account value'],['SLIPPAGE','Fill price different from the price you wanted'],['MARGIN','Money locked as collateral for open trades'],['SUPPORT','Level where price often stopped falling'],['RESISTANCE','Level where price often stopped rising'],['VOLATILITY','How much price moves up and down'],['BACKTEST','Running rules on past data'],['SCALPING','Very short trades of a few minutes'],['TRENDLINE','Line joining highs or lows'],['CANDLESTICK','Chart bar showing open, high, low and close'],['STOPLOSS','Order that closes a trade at a set loss'],['PULLBACK','Small move against the main trend'],['BREAKEVEN','Stop moved to the entry price'],['HEDGING','Opening a position to offset another risk']];
+  GAMES.push({id:'word',e:'🔤',t:'Jargon Scramble',unit:'pts',desc:'Unscramble trading words with a clue.',how:'Letters are mixed up. Read the clue and type the trading word. A hint reveals the first letter but costs points. 8 words.',
+   start:function(root,g){ var ws=shuffle(WORDS).slice(0,8), n=0, score=0;
+     function sc(w){ var s; do{ s=shuffle(w.split('')).join(''); }while(s===w); return s; }
+     function next(){
+       if(n>=8) return finish(root,g,score,'Word wizard');
+       var w=ws[n]; n++; var hint=false;
+       root.innerHTML='<div class="hud"><span>Word <b>'+n+'/8</b></span><span>Score <b>'+score+'</b></span></div><div class="q">Clue: '+esc(w[1])+'</div><div class="tiles">'+sc(w[0]).split('').map(function(c){return '<div class="tile">'+c+'</div>';}).join('')+'</div><input class="txt" id="ans" maxlength="'+w[0].length+'" placeholder="Your answer" autocomplete="off"><div class="row"><button class="btn" id="ck">Check</button><button class="sm" id="ht">Hint (-8)</button><button class="sm" id="sk">Skip</button></div><div class="fb" id="fb"></div>';
+       var inp=$('ans'); inp.focus();
+       function nextBtn(){ var b=document.createElement('button'); b.className='btn'; b.textContent=n>=8?'See result':'Next'; b.onclick=next; $('fb').appendChild(b); }
+       function check(){ if(inp.value.trim().toUpperCase()===w[0]){ var p=hint?12:20; score+=p; $('fb').innerHTML='✅ '+w[0]+' +'+p+'<br>'; inp.disabled=true; $('ck').disabled=$('ht').disabled=$('sk').disabled=true; nextBtn(); } else { $('fb').textContent='Not yet, try again.'; } }
+       $('ck').onclick=check; inp.onkeydown=function(e){ if(e.key==='Enter') check(); };
+       $('ht').onclick=function(){ hint=true; $('fb').textContent='Starts with '+w[0][0]+' and has '+w[0].length+' letters.'; this.disabled=true; };
+       $('sk').onclick=function(){ $('fb').innerHTML='It was <b>'+w[0]+'</b>.<br>'; inp.disabled=true; $('ck').disabled=$('ht').disabled=this.disabled=true; nextBtn(); };
+     } next(); }});
+
+  function renderHub(){
+    $('hub').innerHTML=GAMES.map(function(g,i){ var b=best(g.id); return '<button class="gc" data-i="'+i+'"><div class="e">'+g.e+'</div><h3>'+esc(g.t)+'</h3><p>'+esc(g.desc)+'</p><div class="b">'+(b?'Best: '+b+' '+g.unit:'Not played yet')+'</div></button>'; }).join('');
+    Array.prototype.forEach.call($('hub').children,function(c){ c.onclick=function(){ open(GAMES[Number(c.getAttribute('data-i'))]); }; });
+  }
+  function open(g){ if(cleanup){ cleanup(); cleanup=null; } curId=g.id; $('hub').style.display='none'; $('play').classList.add('on'); var root=head(g); window.scrollTo(0,0); g.start(root,g); }
+  $('bk').onclick=function(){ if(cleanup){ cleanup(); cleanup=null; } $('play').classList.remove('on'); $('hub').style.display=''; renderHub(); };
+  renderHub();
+  window.__agGames=GAMES;
+})();
+</script>
+</body>
+</html>

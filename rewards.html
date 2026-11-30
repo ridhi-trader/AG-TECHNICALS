@@ -162,6 +162,69 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:32px 0 12px;text
       run=1;
     };
   })();
+
+  /* ---- More games: 2048, Snake, Daily Quiz ---- */
+  (function(){
+    var G=document.getElementById('games'); if(!G) return;
+    function best(k){ try{ return Number(localStorage.getItem('ag_g_'+k)||0); }catch(e){ return 0; } }
+    function save(k,v){ try{ localStorage.setItem('ag_g_'+k,String(v)); }catch(e){} }
+    function box(id,title,desc,extra){ var d=document.createElement('div'); d.className='win'; d.style.textAlign='left'; d.innerHTML='<div style="font-weight:800;font-size:20px">'+title+'</div><div class="fine" style="margin:4px 0 12px">'+desc+'</div>'+extra; G.appendChild(d); }
+    var pad='<div style="display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin:12px 0"><span></span><button class="cp" data-d="u" style="padding:12px 0">▲</button><span></span><button class="cp" data-d="l" style="padding:12px 0">◀</button><button class="cp" data-d="d" style="padding:12px 0">▼</button><button class="cp" data-d="r" style="padding:12px 0">▶</button></div>';
+    /* 2048 */
+    box('g48','🔢 2048','Join equal tiles to reach 2048. Use arrow keys, swipe, or the buttons.','<div id="b48" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#111;padding:8px;border-radius:12px;max-width:340px;margin:0 auto;touch-action:none"></div><div class="msg" id="m48" style="min-height:28px;margin:10px 0 0;text-align:center"></div><div id="p48">'+pad+'</div><button class="cp" id="r48">New game</button>');
+    var b48=document.getElementById('b48'), m48=document.getElementById('m48'), grid, score;
+    var COL={0:'#1b1b1b',2:'#3b3320',4:'#5a4a1c',8:'#8a6a12',16:'#b8860b',32:'#d4a017',64:'#e0b02b',128:'#f5c542',256:'#f7d060',512:'#f9dc7e',1024:'#fbe7a0',2048:'#34d399'};
+    function draw48(){ b48.innerHTML=''; grid.forEach(function(r){ r.forEach(function(v){ var c=document.createElement('div'); c.style.cssText='aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:'+(v>=1000?'18':'24')+'px;background:'+(COL[v]||'#34d399')+';color:'+(v>=8?'#000':'#f5c542'); c.textContent=v||''; b48.appendChild(c); }); }); m48.textContent='Score: '+score+(best('g48')?'  ·  Best: '+best('g48'):''); }
+    function addT(){ var e=[]; grid.forEach(function(r,i){ r.forEach(function(v,j){ if(!v) e.push([i,j]); }); }); if(!e.length) return; var c=e[Math.floor(Math.random()*e.length)]; grid[c[0]][c[1]]=Math.random()<.9?2:4; }
+    function new48(){ grid=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]]; score=0; addT(); addT(); draw48(); }
+    function slide(row){ var a=row.filter(Boolean), o=[]; for(var i=0;i<a.length;i++){ if(a[i]===a[i+1]){ o.push(a[i]*2); score+=a[i]*2; i++; } else o.push(a[i]); } while(o.length<4) o.push(0); return o; }
+    function rot(g){ return g[0].map(function(_,i){ return g.map(function(r){ return r[i]; }).reverse(); }); }
+    function move(d){
+      var before=JSON.stringify(grid), n={l:0,u:3,r:2,d:1}[d], g=grid; for(var i=0;i<n;i++) g=rot(g);
+      g=g.map(slide); for(var k=0;k<(4-n)%4;k++) g=rot(g); grid=g;
+      if(JSON.stringify(grid)===before) return; addT(); draw48(); if(score>best('g48')) save('g48',score);
+      var over=true; for(var i2=0;i2<4&&over;i2++) for(var j=0;j<4;j++){ if(!grid[i2][j]||(j<3&&grid[i2][j]===grid[i2][j+1])||(i2<3&&grid[i2][j]===grid[i2+1][j])){ over=false; break; } }
+      if(over) m48.textContent='Game over. Score: '+score+'  ·  Best: '+best('g48');
+    }
+    document.querySelectorAll('#p48 button').forEach(function(b){ b.onclick=function(){ move(b.getAttribute('data-d')); }; });
+    document.getElementById('r48').onclick=new48; new48();
+    var tx=0,ty=0; b48.addEventListener('touchstart',function(e){ tx=e.touches[0].clientX; ty=e.touches[0].clientY; },{passive:true});
+    b48.addEventListener('touchend',function(e){ var dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty; if(Math.max(Math.abs(dx),Math.abs(dy))<24) return; move(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u')); },{passive:true});
+    var over48=false; b48.addEventListener('mouseenter',function(){over48=true;}); b48.addEventListener('mouseleave',function(){over48=false;});
+    document.addEventListener('keydown',function(e){ if(!over48) return; var m={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d'}[e.key]; if(m){ e.preventDefault(); move(m); } });
+    /* Snake */
+    box('gsn','🐍 Snake','Eat the dots, do not hit the wall or yourself.','<canvas id="csn" width="300" height="300" style="display:block;margin:0 auto;background:#050505;border:1px solid var(--border);border-radius:12px;max-width:100%"></canvas><div class="msg" id="msn" style="min-height:28px;margin:10px 0 0;text-align:center"></div><div id="psn">'+pad+'</div><button class="cp" id="rsn">Start</button>');
+    var cv=document.getElementById('csn'), cx=cv.getContext('2d'), msn=document.getElementById('msn'), sn, dir, nd, food, sc, timer;
+    msn.textContent=best('gsn')?'Best: '+best('gsn'):'';
+    function dr(){ cx.fillStyle='#050505'; cx.fillRect(0,0,300,300); cx.fillStyle='#ef4444'; cx.fillRect(food[0]*15+2,food[1]*15+2,11,11); sn.forEach(function(s,i){ cx.fillStyle=i?'#34d399':'#f5c542'; cx.fillRect(s[0]*15+1,s[1]*15+1,13,13); }); }
+    function nf(){ do{ food=[Math.floor(Math.random()*20),Math.floor(Math.random()*20)]; }while(sn.some(function(s){return s[0]===food[0]&&s[1]===food[1];})); }
+    function stop(t){ clearInterval(timer); timer=null; if(sc>best('gsn')) save('gsn',sc); msn.textContent=t+' Score: '+sc+'  ·  Best: '+best('gsn'); document.getElementById('rsn').textContent='Play again'; }
+    function step(){ dir=nd; var h=[sn[0][0]+dir[0],sn[0][1]+dir[1]]; if(h[0]<0||h[1]<0||h[0]>19||h[1]>19||sn.some(function(s){return s[0]===h[0]&&s[1]===h[1];})){ stop('Game over.'); return; } sn.unshift(h); if(h[0]===food[0]&&h[1]===food[1]){ sc++; nf(); msn.textContent='Score: '+sc; } else sn.pop(); dr(); }
+    function turn(d){ var v={l:[-1,0],r:[1,0],u:[0,-1],d:[0,1]}[d]; if(!v||(v[0]===-dir[0]&&v[1]===-dir[1])) return; nd=v; }
+    document.querySelectorAll('#psn button').forEach(function(b){ b.onclick=function(){ turn(b.getAttribute('data-d')); }; });
+    document.getElementById('rsn').onclick=function(){ if(timer) return; sn=[[10,10],[9,10],[8,10]]; dir=[1,0]; nd=dir; sc=0; nf(); dr(); msn.textContent='Score: 0'; timer=setInterval(step,130); };
+    sn=[[10,10],[9,10],[8,10]]; dir=[1,0]; nd=dir; nf(); dr();
+    var sx=0,sy=0; cv.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+    cv.addEventListener('touchend',function(e){ var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; if(Math.max(Math.abs(dx),Math.abs(dy))<20) return; turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u')); },{passive:true});
+    document.addEventListener('keydown',function(e){ if(!timer) return; var m={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d'}[e.key]; if(m){ e.preventDefault(); turn(m); } });
+    /* Daily quiz */
+    box('gq','🧩 Daily Trading Quiz','One question a day, to learn something new. No prize, just for fun.','<div id="qz">Loading…</div>');
+    (function(){
+      var el=document.getElementById('qz');
+      fetch('/api/rewards/quiz?email='+encodeURIComponent(user.email)).then(function(r){return r.json();}).then(function(j){
+        if(!j.ok){ el.textContent='Log in again.'; return; }
+        if(j.answered){ el.innerHTML=(j.correct?'✅ Correct today!':'❌ Not this time. Try again tomorrow.')+'<div class="fine">'+esc(j.explain||'')+'</div>'; return; }
+        el.innerHTML='<div style="font-weight:600;margin-bottom:10px">'+esc(j.q)+'</div>'+j.options.map(function(o,i){return '<button class="cp" style="display:block;width:100%;text-align:left;margin-bottom:8px;font-size:14px" data-i="'+i+'">'+esc(o)+'</button>';}).join('');
+        el.querySelectorAll('button').forEach(function(b){ b.onclick=function(){
+          el.querySelectorAll('button').forEach(function(x){x.disabled=true;});
+          fetch('/api/rewards/quiz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:user.email,choice:Number(b.getAttribute('data-i'))})}).then(function(r){return r.json();}).then(function(a){
+            if(!a.ok){ el.textContent=a.error||'Error'; return; }
+            el.innerHTML=(a.correct?'✅ Correct!':'❌ Wrong answer.')+'<div class="fine">'+esc(a.explain||'')+'</div>';
+          }).catch(function(){ el.textContent='Network error.'; });
+        };});
+      }).catch(function(){ el.textContent='Could not load.'; });
+    })();
+  })();
   go.onclick=function(){
     if(busy) return; busy=true; go.disabled=true; msg.textContent='Spinning…'; res.innerHTML='';
     fetch('/api/rewards/spin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:user.email})}).then(function(r){return r.json();}).then(function(j){

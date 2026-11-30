@@ -54,7 +54,7 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:32px 0 12px;text
   function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   if(/[?&]embed=1/.test(location.search)){ var _n=document.querySelector('nav'); if(_n) _n.style.display='none'; }
   if(!user){ app.innerHTML='<p class="sub">Please log in to spin.</p><div class="login"><a href="/user-login" target="_top">Log in / Join free</a></div>'; return; }
-  app.innerHTML='<div class="wheelbox"><div class="pin"></div><canvas id="cv" width="600" height="600"></canvas></div><button class="btn" id="go">SPIN</button><div class="msg" id="msg" role="status" aria-live="polite"></div><div id="res"></div><div class="msg" id="spl"></div><div id="wal"></div><h2>My vouchers</h2><div id="mine">Loading…</div><h2>Refer a friend</h2><div id="ref" class="win" style="text-align:left">Loading…</div>';
+  app.innerHTML='<div class="wheelbox"><div class="pin"></div><canvas id="cv" width="600" height="600"></canvas></div><button class="btn" id="go">SPIN</button><div class="msg" id="msg" role="status" aria-live="polite"></div><div id="res"></div><div class="msg" id="spl"></div><div id="wal"></div><h2>My vouchers</h2><div id="mine">Loading…</div><h2>Refer a friend</h2><div id="ref" class="win" style="text-align:left">Loading…</div><h2>Fun games</h2><div class="fine" style="margin:0 0 12px">Just for fun. No prizes, no money.</div><div id="games"></div>';
   var cv=document.getElementById('cv'), cx=cv.getContext('2d'), go=document.getElementById('go'), msg=document.getElementById('msg'), res=document.getElementById('res');
   function draw(){
     var n=SEG.length, a=2*Math.PI/n, R=300; cx.clearRect(0,0,600,600);
@@ -100,7 +100,7 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:32px 0 12px;text
       if(!j.ok){ el.textContent='Could not load.'; return; }
       var link=location.origin+'/?ref='+encodeURIComponent(j.code);
       el.style.textAlign='center';
-      el.innerHTML='Share your code or QR. Your friend gets <b style="display:inline;font-size:inherit">10% off</b> their first purchase. When they buy, you get <b style="display:inline;font-size:inherit">AG Credit worth 10%</b> of their order, to use as a discount on your own future purchases.'
+      el.innerHTML='Share your code or QR. Your friend gets <b style="display:inline;font-size:inherit;letter-spacing:normal;margin:0;word-break:normal">10% off</b> their first purchase. When they buy, you get <b style="display:inline;font-size:inherit;letter-spacing:normal;margin:0;word-break:normal">AG Credit worth 10%</b> of their order, to use as a discount on your own future purchases.'
         +'<b>'+esc(j.code)+'</b>'
         +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 16px"><button class="cp" id="cpr">Copy code</button><button class="cp" id="cpl">Copy link</button><a class="cp" id="wa" target="_blank" rel="noopener" style="text-decoration:none" href="https://wa.me/?text='+encodeURIComponent('Get 10% off your first purchase at AG Technicals: '+link)+'">Share on WhatsApp</a></div>'
         +'<div id="qrwrap" style="background:#fff;display:inline-block;padding:14px;border-radius:14px"></div>'
@@ -119,6 +119,48 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:32px 0 12px;text
       }
       if(window.QRCode) mkqr(); else { var sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload=mkqr; sc.onerror=function(){ document.getElementById('qrwrap').outerHTML='<div class="fine">QR could not load. Share the link instead.</div>'; }; document.head.appendChild(sc); }
     }).catch(function(){ el.textContent='Could not load.'; });
+  })();
+
+  /* ---- Fun games (no prizes) ---- */
+  (function(){
+    var G=document.getElementById('games'); if(!G) return;
+    function best(k){ try{ return Number(localStorage.getItem('ag_g_'+k)||0); }catch(e){ return 0; } }
+    function save(k,v){ try{ localStorage.setItem('ag_g_'+k,String(v)); }catch(e){} }
+    G.innerHTML='<div class="win" style="text-align:left"><div style="font-weight:800;font-size:20px">🧠 Memory Match</div><div class="fine" style="margin:4px 0 12px">Find all pairs in the fewest moves.</div><div id="mm" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px"></div><div class="msg" id="mmm" style="min-height:28px;margin:10px 0 6px"></div><button class="cp" id="mmr">New game</button></div>'
+     +'<div class="win" style="text-align:left"><div style="font-weight:800;font-size:20px">🕯️ Green Candle Tap</div><div class="fine" style="margin:4px 0 12px">Tap green candles for +1. Red candle costs you 2. 20 seconds.</div><div id="gt" style="position:relative;height:260px;border:1px solid var(--border);border-radius:12px;background:#050505;overflow:hidden;touch-action:manipulation"></div><div class="msg" id="gtm" style="min-height:28px;margin:10px 0 6px"></div><button class="cp" id="gtr">Start</button></div>';
+    /* memory */
+    var IC=['📈','📉','🕯️','💹','🪙','⏱️','🎯','📊'], mm=document.getElementById('mm'), mmm=document.getElementById('mmm');
+    function memo(){
+      var d=IC.concat(IC).sort(function(){return Math.random()-.5;}), open=[], moves=0, found=0, lock=false; mm.innerHTML=''; mmm.textContent='Moves: 0'+(best('mm')?'  ·  Best: '+best('mm'):'');
+      d.forEach(function(ic){
+        var b=document.createElement('button'); b.className='cp'; b.style.cssText='font-size:30px;padding:0;height:64px;'; b.textContent='❔'; b.setAttribute('aria-label','card');
+        b.onclick=function(){ if(lock||b.dataset.on||open.indexOf(b)>-1) return; b.textContent=ic; open.push(b);
+          if(open.length===2){ moves++; lock=true; var x=open[0],y=open[1];
+            if(x.textContent===y.textContent){ x.dataset.on=y.dataset.on='1'; x.style.background=y.style.background='rgba(52,211,153,.2)'; found++; open=[]; lock=false;
+              if(found===8){ var bs=best('mm'); if(!bs||moves<bs){ save('mm',moves); bs=moves; } mmm.textContent='Done in '+moves+' moves! Best: '+bs; } }
+            else setTimeout(function(){ x.textContent=y.textContent='❔'; open=[]; lock=false; },700);
+            if(found<8) mmm.textContent='Moves: '+moves+(best('mm')?'  ·  Best: '+best('mm'):''); }
+        };
+        mm.appendChild(b);
+      });
+    }
+    document.getElementById('mmr').onclick=memo; memo();
+    /* candle tap */
+    var gt=document.getElementById('gt'), gtm=document.getElementById('gtm'), gtr=document.getElementById('gtr'), run=null;
+    gtm.textContent=best('gt')?'Best: '+best('gt'):'';
+    gtr.onclick=function(){
+      if(run) return; var score=0, left=20, spawn, tick; gt.innerHTML=''; gtr.disabled=true;
+      function upd(){ gtm.textContent='Score: '+score+'  ·  Time: '+left+'s'; } upd();
+      function add(){
+        var green=Math.random()>.35, c=document.createElement('button'), h=40+Math.random()*60;
+        c.style.cssText='position:absolute;border:none;border-radius:3px;width:22px;height:'+h+'px;left:'+(Math.random()*(gt.clientWidth-30))+'px;top:'+(Math.random()*(gt.clientHeight-h-6))+'px;cursor:pointer;background:'+(green?'#34d399':'#ef4444')+';box-shadow:0 0 12px '+(green?'rgba(52,211,153,.7)':'rgba(239,68,68,.7)');
+        c.setAttribute('aria-label',green?'green candle':'red candle');
+        c.onclick=function(){ score+=green?1:-2; c.remove(); upd(); };
+        gt.appendChild(c); setTimeout(function(){ c.remove(); },1100);
+      }
+      spawn=setInterval(add,380); tick=setInterval(function(){ left--; upd(); if(left<=0){ clearInterval(spawn); clearInterval(tick); run=null; gt.innerHTML=''; gtr.disabled=false; gtr.textContent='Play again'; var bs=best('gt'); if(score>bs){ save('gt',score); bs=score; } gtm.textContent='Final score: '+score+'  ·  Best: '+bs; } },1000);
+      run=1;
+    };
   })();
   go.onclick=function(){
     if(busy) return; busy=true; go.disabled=true; msg.textContent='Spinning…'; res.innerHTML='';

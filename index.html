@@ -111,6 +111,10 @@ h1 .g{color:var(--g5);text-shadow:0 0 40px rgba(245,197,66,0.5),0 2px 8px rgba(0
 /* CHART */
 .chart-panel{background:var(--card);border:1px solid rgba(38,38,38,0.9);border-radius:16px;overflow:hidden;box-shadow:0 0 80px rgba(0,0,0,0.7),0 0 0 1px rgba(245,197,66,0.06);transition:box-shadow 0.4s,border-color 0.4s;}
 .chart-panel:hover{box-shadow:0 0 0 1px rgba(245,197,66,0.25),0 0 50px rgba(201,150,12,0.2);border-color:rgba(245,197,66,0.3);}
+.chart-panel{border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,#f5c542,#7a5a08 35%,#f5c542 65%,#34d399) border-box;box-shadow:0 0 28px rgba(245,197,66,.35),0 0 90px rgba(245,197,66,.18),0 20px 80px rgba(0,0,0,.7);animation:agChartGlow 4s ease-in-out infinite;}
+.chart-panel:hover{box-shadow:0 0 40px rgba(245,197,66,.55),0 0 120px rgba(245,197,66,.28),0 20px 80px rgba(0,0,0,.7);border-color:transparent;}
+@keyframes agChartGlow{0%,100%{box-shadow:0 0 22px rgba(245,197,66,.28),0 0 80px rgba(245,197,66,.14),0 20px 80px rgba(0,0,0,.7);}50%{box-shadow:0 0 38px rgba(245,197,66,.5),0 0 120px rgba(245,197,66,.26),0 20px 80px rgba(0,0,0,.7);}}
+@media (prefers-reduced-motion:reduce){.chart-panel{animation:none;}}
 .chart-top{padding:12px 14px 0;}
 .chart-search-row{display:flex;gap:8px;margin-bottom:8px;}
 .chart-search-inp{flex:1;background:#0a0a0a;border:1px solid #262626;color:#fff;padding:8px 13px;border-radius:7px;font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:border-color 0.2s;}

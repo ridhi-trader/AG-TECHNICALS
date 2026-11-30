@@ -171,6 +171,8 @@ function render(){
       <div class="stat"><div class="stat-val" style="color:#fff;font-size:16px;">${joined}</div><div class="stat-label">Member Since</div></div>
     </div>
 
+    <div id="rwPanel"></div>
+
     <div class="section-title">📦 Your Products</div>
     ${allCards.length ? allCards.join('') : `
       <div class="empty-prods">
@@ -210,7 +212,58 @@ async function loadPlans(){
     if(d && d.ok){ plans = {eas:d.eas||[], other:d.other||[]}; render(); }
   }catch(e){}
 }
-refreshUser().then(loadPlans);
+
+/* ---- My Rewards: credit, vouchers, referral code + QR ---- */
+let rw = null;
+const _renderBase = render;
+render = function(){ _renderBase(); fillRw(); };
+function hx(t){ return String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'); }
+function fillRw(){
+  const el = document.getElementById('rwPanel'); if(!el || !rw) return;
+  const credit = (rw.credit_paise||0)/100;
+  const vs = rw.vouchers||[];
+  const link = location.origin+'/?ref='+encodeURIComponent(rw.code||'');
+  el.innerHTML = `
+    <div class="section-title">🎁 My Rewards</div>
+    <div class="stats">
+      <div class="stat"><div class="stat-val" style="color:var(--g5);">₹${credit.toLocaleString('en-IN')}</div><div class="stat-label">AG Credit${rw.credit_expires&&credit>0?' · till '+hx(new Date(rw.credit_expires).toLocaleDateString('en-IN')):''}</div></div>
+      <div class="stat"><div class="stat-val" style="color:#fff;">${Number(rw.spins_left||0)}</div><div class="stat-label">Spins Left</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--green);">${vs.length}</div><div class="stat-label">Active Vouchers</div></div>
+    </div>
+    ${rw.pending_ref ? `<div class="prod-card" style="display:block;margin-bottom:14px;padding:14px 18px;font-size:14px;">✅ Referral <b style="color:var(--g5);">${hx(rw.pending_ref)}</b> is saved. You get 10% off your first purchase, applied automatically at checkout.</div>`:''}
+    ${vs.length ? `<div style="margin-bottom:14px;">${vs.map(v=>`<div class="prod-card" style="display:flex;justify-content:space-between;align-items:center;padding:14px 18px;margin-bottom:8px;font-size:14px;"><span><b style="color:var(--g5);letter-spacing:2px;font-size:18px;">${hx(v.code)}</b> &nbsp;${Number(v.pct)}% off</span><span style="color:#8c8c8c;font-size:12px;">till ${hx(new Date(v.expires).toLocaleDateString('en-IN'))}</span></div>`).join('')}<div style="font-size:12px;color:#8c8c8c;">Type the voucher code in the Voucher box when you buy.</div></div>` : ''}
+    <div class="prod-card" style="display:block;text-align:center;padding:24px 18px;margin-bottom:14px;">
+      <div style="font-size:12px;letter-spacing:2px;color:var(--t3);text-transform:uppercase;">Your Referral Code</div>
+      <div style="font:800 34px 'Space Grotesk',sans-serif;color:var(--g5);letter-spacing:4px;margin:8px 0;word-break:break-all;">${hx(rw.code||'...')}</div>
+      <div style="font-size:13px;color:var(--t3);line-height:1.6;max-width:460px;margin:0 auto 14px;">Your friend gets 10% off their first purchase. When they buy, you earn AG Credit worth 10% of their order, to use as a discount on your own future purchases. No cash value.</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:16px;">
+        <button class="prod-cta" id="rwCc" style="cursor:pointer;margin:0;">Copy code</button>
+        <button class="prod-cta" id="rwCl" style="cursor:pointer;margin:0;">Copy link</button>
+        <a class="prod-cta" style="margin:0;text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Get 10% off your first purchase at AG Technicals: '+link)}">Share on WhatsApp</a>
+      </div>
+      <div id="rwQr" style="background:#fff;display:inline-block;padding:12px;border-radius:14px;min-width:100px;min-height:100px;"></div>
+      <div style="font-size:12px;color:#8c8c8c;margin-top:8px;">Anyone who scans this QR opens our site with your code saved.</div>
+      <div style="margin-top:12px;"><button class="prod-cta" id="rwDq" style="cursor:pointer;margin:0;">Download QR</button></div>
+      <div style="font-size:12px;color:#8c8c8c;margin-top:10px;">Friends joined so far: ${Number(rw.friends||0)} (max 10 rewards)</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+      <a class="prod-cta" style="margin:0;text-decoration:none;" href="/rewards">🎡 Spin the wheel</a>
+      <a class="prod-cta" style="margin:0;text-decoration:none;" href="/games">🎮 Trading games</a>
+    </div>`;
+  const cp=(id,t)=>{ const b=document.getElementById(id); if(b) b.onclick=function(){ try{ navigator.clipboard.writeText(t); this.textContent='Copied'; }catch(e){} }; };
+  cp('rwCc', rw.code||''); cp('rwCl', link);
+  const mk=()=>{ const q=document.getElementById('rwQr'); if(!q||!window.QRCode||!rw.code) return; q.innerHTML=''; new QRCode(q,{text:link,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});
+    const d=document.getElementById('rwDq'); if(d) d.onclick=function(){ const cv=q.querySelector('canvas'), im=q.querySelector('img'); const u=(cv&&cv.toDataURL)?cv.toDataURL('image/png'):(im&&im.src); if(!u) return; const a=document.createElement('a'); a.href=u; a.download='AG-referral-'+rw.code+'.png'; document.body.appendChild(a); a.click(); a.remove(); }; };
+  if(window.QRCode) mk(); else { const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload=mk; sc.onerror=()=>{ const q=document.getElementById('rwQr'); if(q){ q.style.background='none'; q.innerHTML='<span style="font-size:12px;color:#8c8c8c">QR could not load. Share the link instead.</span>'; } }; document.head.appendChild(sc); }
+}
+async function loadRewards(){
+  try{
+    const em = encodeURIComponent(user.email||'');
+    const [a,b] = await Promise.all([fetch(API+'/api/rewards/my?email='+em).then(r=>r.json()), fetch(API+'/api/rewards/ref?email='+em).then(r=>r.json())]);
+    if(a && a.ok && b && b.ok){ rw = Object.assign({}, a, {code:b.code, friends:b.friends}); fillRw(); }
+  }catch(e){}
+}
+refreshUser().then(()=>{ loadPlans(); loadRewards(); });
 </script>
 <script src="ag-contact.js"></script>
 <script src="ag-assistant.js"></script>

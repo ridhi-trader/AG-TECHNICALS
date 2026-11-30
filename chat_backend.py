@@ -1159,6 +1159,7 @@ class SignupReq(BaseModel):
     username: str
     password: str
     email: str = ""   # no longer used; kept so old pages do not break
+    ref: str = ""     # referral code of the person who invited this user (optional)
 
 class OtpReq(BaseModel):
     email: str
@@ -1255,7 +1256,19 @@ async def signup(req: SignupReq, request: Request):
                 except asyncpg.UniqueViolationError:
                     continue   # username race or uid clash: re-check and retry
                 _made.append(time.time()); _RL["signupok|" + _ip] = _made
-                return JSONResponse({"ok": True, "user": _user_json(row, row['products'] or "")})
+                my_code, pending = "", ""
+                try:
+                    await _ensure_rewards(conn)
+                    my_code = await _ensure_refcode(conn, row["email"])
+                    rc = _re_u.sub(r"[^A-Z0-9-]", "", (req.ref or "").upper())[:24]
+                    if rc.startswith("REF-"):
+                        inviter = await conn.fetchval("SELECT email FROM ag_refcodes WHERE code=$1", rc)
+                        if inviter and inviter != row["email"]:
+                            await conn.execute("INSERT INTO ag_signup_ref(email,code) VALUES($1,$2) ON CONFLICT DO NOTHING", row["email"], rc)
+                            pending = rc
+                except Exception as ex:
+                    print("signup referral setup failed:", ex)
+                return JSONResponse({"ok": True, "user": _user_json(row, row['products'] or ""), "ref_code": my_code, "applied_ref": pending})
         return JSONResponse({"ok": False, "error": "Could not create account. Please try again."})
     except HTTPException:
         raise
@@ -1689,7 +1702,14 @@ async def rewards_my(email: str, request: Request):
         bal = await _credit_balance(conn, email)
         cexp = await conn.fetchval("SELECT MIN(expires_at) FROM ag_credits WHERE email=$1 AND remaining_paise>0 AND expires_at>NOW()", email)
     spins_left = max(0, earned - used) + (0 if spun else 1)
-    return {"ok": True, "spun_today": spins_left <= 0, "spins_left": spins_left, "credit_paise": bal,
+    pend = ""
+    async with pool.acquire() as conn2:
+        _p = await conn2.fetchval("SELECT code FROM ag_signup_ref WHERE email=$1", email)
+        if _p:
+            _paid = await conn2.fetchval("SELECT 1 FROM ag_orders WHERE LOWER(email)=$1 AND status='paid' LIMIT 1", email)
+            _used = await conn2.fetchval("SELECT 1 FROM ag_refs WHERE referee=$1", email)
+            if not _paid and not _used: pend = _p
+    return {"ok": True, "pending_ref": pend, "spun_today": spins_left <= 0, "spins_left": spins_left, "credit_paise": bal,
             "credit_expires": (cexp.isoformat() + "Z") if cexp else "",
             "vouchers": [{"code": r["code"], "pct": r["pct"], "expires": (r["expires_at"].isoformat() + "Z") if r["expires_at"] else ""} for r in rows]}
 
@@ -1770,6 +1790,21 @@ async def rewards_quiz_answer(req: QuizAns, request: Request):
         if not first: return JSONResponse({"ok": False, "error": "You already answered today's question."})
     return {"ok": True, "correct": good, "explain": q[3], "bonus": good}
 
+async def _ensure_refcode(conn, email):
+    """Every account has one referral code, made from the username (REF-NAME)."""
+    row = await conn.fetchrow("SELECT code FROM ag_refcodes WHERE email=$1", email)
+    if row: return row["code"]
+    r = _rnd.SystemRandom()
+    _u = await conn.fetchval("SELECT username FROM ag_users WHERE LOWER(email)=$1", email) or ""
+    base = _re_pay.sub(r"[^A-Z]", "", str(_u).upper())[:10]
+    if len(base) < 3: base = "AG" + base
+    for i in range(8):
+        suffix = "" if i == 0 else "".join(r.choice("0123456789") for _ in range(2 if i < 5 else 4))
+        code = "REF-" + base + suffix
+        ok = await conn.fetchval("INSERT INTO ag_refcodes(code,email) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING 1", code, email)
+        if ok: return code
+    return ""
+
 @app.get("/api/rewards/ref")
 async def rewards_ref(email: str, request: Request):
     rate_limit(request, "refget", 30, 600)
@@ -1779,21 +1814,8 @@ async def rewards_ref(email: str, request: Request):
     async with pool.acquire() as conn:
         await _ensure_rewards(conn)
         if not await _verified_user(conn, email): return JSONResponse({"ok": False})
-        row = await conn.fetchrow("SELECT code FROM ag_refcodes WHERE email=$1", email)
-        if not row:
-            r = _rnd.SystemRandom()
-            _u = await conn.fetchval("SELECT username FROM ag_users WHERE LOWER(email)=$1", email) or ""
-            base = _re_pay.sub(r"[^A-Z]", "", str(_u).upper())[:10]
-            if len(base) < 3: base = "AG" + base
-            for i in range(8):
-                suffix = "" if i == 0 else "".join(r.choice("0123456789") for _ in range(2 if i < 5 else 4))
-                code = "REF-" + base + suffix
-                ok = await conn.fetchval("INSERT INTO ag_refcodes(code,email) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING 1", code, email)
-                if ok: break
-            else:
-                return JSONResponse({"ok": False})
-        else:
-            code = row["code"]
+        code = await _ensure_refcode(conn, email)
+        if not code: return JSONResponse({"ok": False})
         n = await conn.fetchval("SELECT COUNT(*) FROM ag_refs WHERE referrer=$1", email)
     return {"ok": True, "code": code, "friends": int(n or 0)}
 
@@ -2176,6 +2198,7 @@ async def _ensure_rewards(conn):
         expires_at TIMESTAMP NOT NULL, source TEXT DEFAULT '', order_id TEXT DEFAULT '', created_at TIMESTAMP DEFAULT NOW())""")
     await conn.execute("CREATE INDEX IF NOT EXISTS ag_credits_email ON ag_credits(email)")
     await conn.execute("ALTER TABLE ag_orders ADD COLUMN IF NOT EXISTS credit_paise INTEGER DEFAULT 0")
+    await conn.execute("CREATE TABLE IF NOT EXISTS ag_signup_ref (email TEXT PRIMARY KEY, code TEXT NOT NULL, created_at TIMESTAMP DEFAULT NOW())")
     _rewards_ready = True
 
 async def _voucher_check(conn, code, email):

@@ -98,8 +98,26 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:32px 0 12px;text
     var el=document.getElementById('ref');
     fetch('/api/rewards/ref?email='+encodeURIComponent(user.email)).then(function(r){return r.json();}).then(function(j){
       if(!j.ok){ el.textContent='Could not load.'; return; }
-      el.innerHTML='Share your code. Your friend gets <b style="display:inline;font-size:inherit">10% off</b> their first purchase. When they buy, you get <b style="display:inline;font-size:inherit">AG Credit worth 10%</b> of their order, to use as a discount on your own future purchases.<b>'+esc(j.code)+'</b><button class="cp" id="cpr">Copy</button><div class="fine">Friends joined so far: '+Number(j.friends)+' (max 10 rewards). Credit is valid 45 days and is a discount only, no cash. Friend must enter your code in the Voucher box at checkout. Not valid on your own purchases.</div>';
+      var link=location.origin+'/?ref='+encodeURIComponent(j.code);
+      el.style.textAlign='center';
+      el.innerHTML='Share your code or QR. Your friend gets <b style="display:inline;font-size:inherit">10% off</b> their first purchase. When they buy, you get <b style="display:inline;font-size:inherit">AG Credit worth 10%</b> of their order, to use as a discount on your own future purchases.'
+        +'<b>'+esc(j.code)+'</b>'
+        +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 16px"><button class="cp" id="cpr">Copy code</button><button class="cp" id="cpl">Copy link</button><a class="cp" id="wa" target="_blank" rel="noopener" style="text-decoration:none" href="https://wa.me/?text='+encodeURIComponent('Get 10% off your first purchase at AG Technicals: '+link)+'">Share on WhatsApp</a></div>'
+        +'<div id="qrwrap" style="background:#fff;display:inline-block;padding:14px;border-radius:14px"></div>'
+        +'<div class="fine" style="text-align:center;margin-top:10px">Anyone who scans this QR opens our site with your code already saved. It is applied at checkout.</div>'
+        +'<div style="margin:10px 0"><button class="cp" id="dlq">Download QR</button></div>'
+        +'<div class="fine">Friends joined so far: '+Number(j.friends)+' (max 10 rewards). Credit is valid 45 days and is a discount only, no cash. Not valid on your own purchases.</div>';
       document.getElementById('cpr').onclick=function(){ try{navigator.clipboard.writeText(j.code);this.textContent='Copied';}catch(e){} };
+      document.getElementById('cpl').onclick=function(){ try{navigator.clipboard.writeText(link);this.textContent='Copied';}catch(e){} };
+      function mkqr(){
+        if(!window.QRCode){ return; }
+        new QRCode(document.getElementById('qrwrap'),{text:link,width:240,height:240,correctLevel:QRCode.CorrectLevel.M});
+        document.getElementById('dlq').onclick=function(){
+          var cv=document.querySelector('#qrwrap canvas'), im=document.querySelector('#qrwrap img'); var u=(cv&&cv.toDataURL)?cv.toDataURL('image/png'):(im&&im.src); if(!u) return;
+          var a=document.createElement('a'); a.href=u; a.download='AG-referral-'+j.code+'.png'; document.body.appendChild(a); a.click(); a.remove();
+        };
+      }
+      if(window.QRCode) mkqr(); else { var sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload=mkqr; sc.onerror=function(){ document.getElementById('qrwrap').outerHTML='<div class="fine">QR could not load. Share the link instead.</div>'; }; document.head.appendChild(sc); }
     }).catch(function(){ el.textContent='Could not load.'; });
   })();
   go.onclick=function(){

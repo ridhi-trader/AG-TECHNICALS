@@ -109,6 +109,10 @@
     else if(u){ if(lb) lb.textContent='Email (receipt and access details come here)'; $('agcE').value=u.email; $('agcE').readOnly=true; $('agcEN').textContent='Logged in as '+u.email+'. This purchase will be linked to your account automatically.'; }
     else { if(lb) lb.textContent='Email (receipt and access details come here)'; $('agcE').readOnly=false; $('agcEN').textContent='Use the same email as your AG Technicals account so your purchase links to it. No account yet? You can still pay and sign up later with this email.'; }
     $('agcCR').hidden=true; $('agcCC').checked=false;
+    var _sr=''; try{ _sr=localStorage.getItem('ag_ref')||''; }catch(x){}
+    function _pre(code){ if(!code||$('agcV').value) return; $('agcV').value=code; var e0=(u&&u.email)||$('agcE').value.trim(); if(e0) setTimeout(function(){ try{ applyV(); }catch(x){} },60); }
+    _pre(_sr);
+    if(u && u.email){ fetch('/api/rewards/my?email='+encodeURIComponent(u.email)).then(function(r){return r.json();}).then(function(j){ if(j&&j.ok&&j.pending_ref) _pre(j.pending_ref); }).catch(function(){}); }
     if(u && u.email && !isInt(u)){ fetch('/api/rewards/my?email='+encodeURIComponent(u.email)).then(function(r){return r.json();}).then(function(j){
       if(j&&j.ok&&j.credit_paise>0){ var b=j.credit_paise/100; $('agcCT').textContent='Use my AG Credit (balance '+inr(b)+'). Up to 50% of the price can be paid with credit. No cash value.'; $('agcCR').hidden=false; }
     }).catch(function(){}); }

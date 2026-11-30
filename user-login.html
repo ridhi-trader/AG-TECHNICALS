@@ -85,6 +85,7 @@ input:focus{border-color:rgba(245,197,66,.5);}
       <div id="signupForm" style="display:none;">
         <div class="field"><label>Username</label><input type="text" id="signupUser" placeholder="agtrades" autocomplete="username"></div>
         <div class="field"><label>Password</label><input type="password" id="signupPass" placeholder="Min 6 characters" autocomplete="new-password"></div>
+        <div class="field"><label>Referral code (optional)</label><input type="text" id="signupRef" placeholder="REF-NAME" autocomplete="off" autocapitalize="characters" maxlength="24" style="text-transform:uppercase"></div>
         <div class="msg err" id="signupErr"></div>
         <button class="btn" onclick="doSignup()">Create Account →</button>
       </div>
@@ -123,6 +124,11 @@ input:focus{border-color:rgba(245,197,66,.5);}
           <div style="font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;">Your User ID</div>
           <div id="uidVal" style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:800;color:var(--g5);letter-spacing:2px;"></div>
           <div style="font-size:12px;color:var(--t3);margin-top:8px;line-height:1.5;">Save this ID and your password. Write them down or take a screenshot. You can log in with your username or this ID.</div>
+        </div>
+        <div id="refBox" style="display:none;margin:0 0 20px;padding:18px;border:1px solid var(--g4);border-radius:12px;background:#000;">
+          <div style="font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;">Your Referral Code</div>
+          <div id="refVal" style="font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:800;color:var(--g5);letter-spacing:3px;word-break:break-all;"></div>
+          <div id="refNote" style="font-size:13px;color:var(--t3);margin-top:8px;line-height:1.5;">Share it. Your friend gets 10% off their first purchase and you earn AG Credit. Your QR code is on the Rewards page.</div>
         </div>
         <button class="btn" id="contBtn" style="display:none;margin-bottom:16px;" onclick="goNext()">Continue To Home →</button>
         <div style="width:100%;background:var(--border);border-radius:4px;height:3px;overflow:hidden;"><div id="progressBar" style="height:100%;background:var(--g5);width:0%;transition:width 2s linear;"></div></div>
@@ -174,9 +180,9 @@ async function doSignup(){
   if(pass.length<6){setErr('signupErr','Password min 6 characters');return;}
   setErr('signupErr','Creating account...');
   try{
-    const r=await fetch(API+'/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password:pass})});
+    const r=await fetch(API+'/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password:pass,ref:(document.getElementById('signupRef').value||'').trim()})});
     const d=await r.json();
-    if(d.ok){ localStorage.setItem('ag_user',JSON.stringify({...d.user, loginTime: Date.now()})); showSuccess(d.user.uid); }
+    if(d.ok){ localStorage.setItem('ag_user',JSON.stringify({...d.user, loginTime: Date.now()})); try{localStorage.removeItem('ag_ref');}catch(e){} window._agRefCode=d.ref_code||''; window._agAppliedRef=d.applied_ref||''; showSuccess(d.user.uid); }
     else setErr('signupErr', d.error||'Signup failed');
   }catch(e){setErr('signupErr','Network error. Try again.');}
 }
@@ -214,12 +220,15 @@ async function doReset(){
 }
 
 function goNext(){ localStorage.removeItem('ag_redirect_after_login'); window.location.href='/'; }
+try{ var _r=localStorage.getItem('ag_ref'); if(_r){ var _el=document.getElementById('signupRef'); if(_el) _el.value=_r; } }catch(e){}
 function showSuccess(newUid){
   showStep('successStep');
   if(newUid){
     document.getElementById('succSub').textContent='Account created. Your User ID is below.';
     document.getElementById('uidVal').textContent=newUid;
     document.getElementById('uidBox').style.display='block';
+    if(window._agRefCode){ document.getElementById('refVal').textContent=window._agRefCode; document.getElementById('refBox').style.display='block';
+      if(window._agAppliedRef){ document.getElementById('refNote').textContent='Referral '+window._agAppliedRef+' added. You get 10% off your first purchase, applied automatically at checkout. Share your own code too: your friend gets 10% off and you earn AG Credit.'; } }
     document.getElementById('contBtn').style.display='block';
     document.getElementById('progressBar').parentNode.style.display='none';
     return;

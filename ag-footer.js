@@ -244,3 +244,20 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
 })();
+
+/* Referral link: ?ref=REF-NAME is remembered and applied at checkout / signup */
+(function(){
+  try{
+    var m=(location.search||'').match(/[?&]ref=([A-Za-z0-9-]{4,24})/);
+    if(!m) return;
+    var c=m[1].toUpperCase(); if(c.indexOf('REF-')!==0) return;
+    localStorage.setItem('ag_ref',c);
+    function toast(){
+      var d=document.createElement('div');
+      d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;background:#111;border:1px solid #f5c542;color:#f5c542;padding:14px 20px;border-radius:12px;font:600 15px Inter,sans-serif;max-width:92%;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6)';
+      d.textContent='Referral code '+c+' saved. You get 10% off your first purchase.';
+      document.body.appendChild(d); setTimeout(function(){ d.remove(); },6000);
+    }
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',toast); else toast();
+  }catch(e){}
+})();

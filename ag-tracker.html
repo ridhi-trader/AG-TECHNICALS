@@ -59,6 +59,41 @@ h2{text-align:center;font-size:28px;margin:46px 0 18px}
 .note{color:var(--mut);font-size:12px;text-align:center;max-width:640px;margin:28px auto 0}
 footer{margin-top:50px;padding:24px 0;border-top:1px solid rgba(255,255,255,.08);text-align:center;color:var(--mut);font-size:13px}
 @media(prefers-reduced-motion:reduce){.scene,.chip{transition:none}.caret{animation:none}}
+
+.phwrap{display:flex;justify-content:center;padding:26px 14px 6px}
+.phone{position:relative;width:310px;max-width:100%;height:480px;border-radius:34px;border:2px solid rgba(240,192,64,.7);background:#0d1424;padding:10px;box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 6px rgba(240,192,64,.06)}
+.phone:before{content:"";position:absolute;top:8px;left:50%;width:64px;height:6px;margin-left:-32px;border-radius:4px;background:#222a3f;z-index:4}
+.pscr{position:relative;height:100%;border-radius:26px;overflow:hidden;background:#eef3fb;color:#111827;font-family:Inter,system-ui,sans-serif}
+.phd{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;padding:22px 16px 12px;border-bottom:3px solid #f0c040}
+.phd b{display:block;font-size:17px}.phd span{font-size:11px;opacity:.85}
+#pscr>div{padding:12px;animation:pin .5s ease both}
+@keyframes pin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pc{background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(15,23,42,.08)}
+.ph2{font-weight:800;font-size:15px;margin-bottom:4px}
+.pm{font-size:11px;color:#64748b;margin-bottom:10px}
+.inp{border:1px solid #dbe3ef;border-radius:10px;padding:10px 12px;font-size:13px;color:#111827;background:#fff;margin-bottom:8px;min-height:38px}
+.inp:empty:before{content:attr(data-p);color:#94a3b8}
+.pb{background:#1d4ed8;color:#fff;font-weight:700;font-size:13px;border-radius:11px;padding:11px;text-align:center;margin-top:8px}
+.pb.o{background:#fff;color:#1d4ed8;border:1px solid #bfd0f5}
+.pb.g{background:#16a34a}.pb.done{background:#dcfce7;color:#166534;border:1px solid #86efac}
+.pl{text-align:center;font-size:11px;color:#1d4ed8;margin-top:10px}
+.hello{font-size:16px;font-weight:800}.sm{font-size:11px;color:#64748b;margin-bottom:8px}
+.hit{border:1px solid #dbe3ef;border-radius:10px;padding:9px 11px;font-size:12px;margin-bottom:6px;background:#fff}
+.hit.sel{border-color:#2563eb;background:#eff6ff}
+.map{height:150px;border-radius:12px;overflow:hidden;background:#e5edf9;margin-bottom:8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px}
+.stats span{background:#fff;border-radius:9px;padding:7px 9px;border:1px solid #e2e8f0}
+.stats b{display:block;font-size:13px;color:#111827}
+.photo{height:104px;border-radius:12px;margin-top:8px;overflow:hidden;background:#dbeafe}
+.okl{font-size:12px;color:#166534;font-weight:700;margin-top:8px}
+.ta{border:1px solid #dbe3ef;border-radius:10px;padding:10px 12px;font-size:12px;min-height:76px;background:#fff}
+.hrow{display:flex;justify-content:space-between;align-items:center;border:1px solid #e2e8f0;border-radius:10px;padding:9px 11px;font-size:12px;margin-bottom:6px;background:#fff}
+.hrow b{color:#166534;font-size:11px}
+#phcur{position:absolute;left:150px;top:260px;width:26px;height:26px;z-index:9;pointer-events:none;transition:left 1s cubic-bezier(.45,.05,.2,1),top 1s cubic-bezier(.45,.05,.2,1);filter:drop-shadow(0 3px 5px rgba(0,0,0,.45))}
+.phrip{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #f0c040;background:rgba(240,192,64,.3);z-index:8;pointer-events:none;animation:phr .7s ease-out forwards}
+@keyframes phr{from{transform:scale(.4);opacity:1}to{transform:scale(3.4);opacity:0}}
+.capbar{text-align:center;color:var(--gold2);font-weight:700;font-size:16px;padding:14px 16px 4px;min-height:48px}
+.demonote{color:var(--mut);font-size:12px;text-align:center;margin:0;padding:6px 16px 14px}
 </style>
 </head>
 <body>
@@ -72,23 +107,20 @@ footer{margin-top:50px;padding:24px 0;border-top:1px solid rgba(255,255,255,.08)
 </section>
 
 <section class="demo" aria-label="Animated overview of AG Tracker">
-<div class="stage" id="stage">
-<div class="scene on"><h3>AG Tracker in 30 seconds</h3><p>A quick look at how you get started.</p></div>
-<div class="scene"><h3>1. Install the app</h3><p>Open the app link on your Android phone and add it to your home screen.</p><div class="box" id="typed"><span id="typedTxt"></span><span class="caret"></span></div></div>
-<div class="scene"><h3>2. You choose the permissions</h3><p>The app asks before it uses any of these. You can say no.</p><div class="chips"><span class="chip">Location</span><span class="chip">Camera</span><span class="chip">Notifications</span></div></div>
-<div class="scene"><h3>3. Allow location</h3><p>Tracking works only while you allow location for the app. You can turn it off in your phone settings any time.</p><div class="row"><span class="pill sel">Allow</span><span class="pill">Not now</span></div></div>
-<div class="scene"><h3>4. Stay in control</h3><p>Use it for your team or field work, with clear consent from everyone who is tracked.</p></div>
-<div class="scene"><h3>Ready to try it?</h3><p>Subscribe for Rs 5,000 per month. Contact us to get started.</p><div class="row"><a class="btn" href="#pricing" style="pointer-events:auto">See pricing</a></div></div>
-</div>
-<div class="ctl"><button type="button" id="pp">Pause</button><div class="bar"><i id="bar"></i></div><span class="step" id="stp">1/6</span></div>
+<div class="phwrap"><div class="phone" id="phone"><div class="pscr"><div class="phd"><b>AG Technicals</b><span>Field visit tracking</span></div><div id="pscr"></div></div><div id="phcur"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 9-6.5 1.5L9.5 19z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div></div></div>
+<div class="capbar" id="cap"></div>
+<div class="ctl"><button type="button" id="pp">Pause</button><div class="bar"><i id="bar"></i></div><span class="step" id="stp">1/7</span></div>
+<p class="demonote">Screens recreated from the real AG Tracker app. Names, places and numbers shown are examples.</p>
 </section>
 
-<h2>What it uses</h2>
+<h2>What it does</h2>
 <div class="grid">
-<div class="f"><b>Phone location</b><span>Used for field tracking, only after you allow it.</span></div>
-<div class="f"><b>Camera</b><span>Can be used inside the app, only if you allow it.</span></div>
-<div class="f"><b>Notifications</b><span>The app can send you alerts when you allow them.</span></div>
-<div class="f"><b>Android app</b><span>Installs on your phone like a normal app.</span></div>
+<div class="f"><b>Attendance</b><span>Staff tap Mark IN to start the day and set their work area.</span></div>
+<div class="f"><b>Visits</b><span>Search a place or use the current location, start a visit and end it when done.</span></div>
+<div class="f"><b>Live location</b><span>Shows GPS status, accuracy and battery while a visit runs. Used only after the person allows it.</span></div>
+<div class="f"><b>Photo and report</b><span>Take an arrival photo and save a short report for each visit.</span></div>
+<div class="f"><b>Chat</b><span>Staff can message the admin from inside the app.</span></div>
+<div class="f"><b>Roles</b><span>Separate logins for Vendor, Employee and Staff.</span></div>
 </div>
 
 <h2 id="pricing">Pricing</h2>
@@ -102,10 +134,37 @@ footer{margin-top:50px;padding:24px 0;border-top:1px solid rgba(255,255,255,.08)
 <footer>&copy; AG Technicals</footer>
 <script>
 (function(){
-  var sc=document.querySelectorAll('.scene'),bar=document.getElementById('bar'),stp=document.getElementById('stp'),pp=document.getElementById('pp'),tt=document.getElementById('typedTxt');
-  var i=0,playing=true,D=4200,t0=Date.now(),ty=null,msg='Open the app, then tap Install or Add to Home screen.';
-  function typeIt(){clearInterval(ty);var k=0;tt.textContent='';ty=setInterval(function(){k++;tt.textContent=msg.slice(0,k);if(k>=msg.length)clearInterval(ty);},55);}
-  function show(n){i=(n+sc.length)%sc.length;for(var j=0;j<sc.length;j++)sc[j].classList.toggle('on',j===i);stp.textContent=(i+1)+'/'+sc.length;t0=Date.now();if(i===1)typeIt();}
+  var scr=document.getElementById('pscr'),cap=document.getElementById('cap'),bar=document.getElementById('bar'),stp=document.getElementById('stp'),pp=document.getElementById('pp'),ph=document.getElementById('phone'),cur=document.getElementById('phcur');
+  var route='<svg viewBox="0 0 280 150" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="280" height="150" fill="#e5edf9"/><path d="M0 40H280M0 96H280M70 0V150M170 0V150" stroke="#fff" stroke-width="9"/><path d="M0 40H280M0 96H280M70 0V150M170 0V150" stroke="#cdd9ec" stroke-width="1"/><path id="rt" d="M22 124C60 120 70 92 104 96C140 100 150 62 190 58C220 55 236 38 254 28" fill="none" stroke="#2563eb" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round"/><circle cx="22" cy="124" r="5" fill="#fff" stroke="#2563eb" stroke-width="2.5"/><path d="M254 14C248 14 244 19 244 24C244 32 254 42 254 42C254 42 264 32 264 24C264 19 260 14 254 14Z" fill="#ef4444"/><circle cx="254" cy="24" r="3.4" fill="#fff"/><circle id="dot" r="7" fill="#2563eb" stroke="#fff" stroke-width="2.5" cx="22" cy="124"/></svg>';
+  var shop='<svg viewBox="0 0 280 104" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="280" height="104" fill="#bfdbfe"/><rect y="74" width="280" height="30" fill="#94a3b8"/><rect x="60" y="22" width="160" height="62" fill="#fef3c7"/><path d="M52 22H228L218 6H62Z" fill="#ef4444"/><path d="M62 6H90L84 22H52ZM118 6H146L146 22H118ZM174 6H202L208 22H174Z" fill="#fff" fill-opacity=".85"/><rect x="82" y="40" width="42" height="44" fill="#92400e"/><rect x="138" y="40" width="64" height="30" fill="#bae6fd" stroke="#92400e" stroke-width="3"/></svg>';
+  var S=[
+   {c:'1. Staff log in with phone number and PIN',t:'.pb',h:'<div class="pc"><div class="ph2">🔐 Login</div><div class="pm">Enter your phone number and PIN to login.</div><div class="inp" id="f1" data-p="Phone number (digits only)"></div><div class="inp" id="f2" data-p="PIN (4-6 digits)"></div><div class="pb">Continue</div><div class="pl">New staff? Sign up here</div></div>',ty:[['f1','9876543210',70],['f2','••••',140]]},
+   {c:'2. Mark IN to start the day',t:'#mk',h:'<div class="pc"><div class="hello">Hello, Ravi 👋</div><div class="sm">Staff</div><div class="pb g" id="mk">Mark IN</div><div class="pb o">📍 Set my work area here</div><div class="pb o">▶ Start auto mode</div></div>',after:function(){var m=document.getElementById('mk');if(m){m.className='pb done';m.textContent='✓ Marked IN at 09:32';}}},
+   {c:'3. Search a place or use your location, then start the visit',t:'.hit',h:'<div class="pc"><div class="ph2">New visit</div><div class="inp" id="q" data-p="Search place or name"></div><div class="hit" id="h1">Sharma Traders · Andheri</div><div class="hit">Sharma Agency · Bandra</div><div class="pb o">📍 Use my current location</div><div class="pb">▶ Start visit</div></div>',ty:[['q','Sharma',110]],after:function(){var a=document.getElementById('h1');if(a)a.className='hit sel';}},
+   {c:'4. Live location, battery and sent count while the visit runs',t:'.map',h:'<div class="pc"><div class="ph2">Visit in progress</div><div class="map">'+route+'</div><div class="stats"><span>GPS<b>Good</b></span><span>Accuracy<b>8 m</b></span><span>Battery<b>82%</b></span><span>Sent<b id="snt">12</b></span></div></div>',run:function(){var pth=document.getElementById('rt'),d=document.getElementById('dot'),sn=document.getElementById('snt');if(!pth||!d)return;var L=pth.getTotalLength(),t=0,n=12;var iv=setInterval(function(){if(!document.getElementById('dot')){clearInterval(iv);return;}t=Math.min(1,t+0.02);var pt=pth.getPointAtLength(L*t);d.setAttribute('cx',pt.x);d.setAttribute('cy',pt.y);if(sn&&t<1&&Math.round(t*100)%10===0)sn.textContent=++n;if(t>=1)clearInterval(iv);},90);}},
+   {c:'5. Take the arrival photo',t:'.pb.o',h:'<div class="pc"><div class="ph2">Arrival</div><div class="pb o">📸 Take arrival photo</div><div class="photo" id="pho" style="opacity:0;transition:opacity .6s">'+shop+'</div><div class="okl" id="pok" style="opacity:0;transition:opacity .6s">✓ Arrival photo saved</div></div>',after:function(){var a=document.getElementById('pho'),b=document.getElementById('pok');if(a)a.style.opacity=1;if(b)b.style.opacity=1;}},
+   {c:'6. Write the report and end the visit',t:'#sv',h:'<div class="pc"><div class="ph2">Visit report</div><div class="ta" id="tr"></div><div class="pb" id="sv">Save report</div><div class="pb o">■ End visit</div></div>',ty:[['tr','Met the owner. Demo done. Follow up next week.',45]],after:function(){var v=document.getElementById('sv');if(v){v.className='pb done';v.textContent='✓ Report saved';}}},
+   {c:'7. See all your visits in the list',t:'.hrow',h:'<div class="pc"><div class="ph2">Today</div><div class="hrow"><span>Sharma Traders<br><small style="color:#64748b">10:05 – 10:40</small></span><b>Done ✓</b></div><div class="hrow"><span>Mehta Stores<br><small style="color:#64748b">11:20 – 11:55</small></span><b>Done ✓</b></div><div class="hrow"><span>Patel Agency<br><small style="color:#64748b">12:30 – now</small></span><b style="color:#2563eb">Live</b></div></div>'}
+  ];
+  var i=0,playing=true,D=5200,t0=Date.now(),tm=[],ivs=[];
+  function clr(){while(tm.length)clearTimeout(tm.pop());while(ivs.length)clearInterval(ivs.pop());}
+  function typeInto(id,txt,sp){var el=document.getElementById(id);if(!el)return;var k=0;var iv=setInterval(function(){if(!document.getElementById(id)){clearInterval(iv);return;}k++;el.textContent=txt.slice(0,k);if(k>=txt.length)clearInterval(iv);},sp);ivs.push(iv);}
+  function ripple(x,y){var r=document.createElement('span');r.className='phrip';r.style.left=x+'px';r.style.top=y+'px';ph.appendChild(r);setTimeout(function(){if(r.parentNode)r.parentNode.removeChild(r);},800);}
+  function show(n){
+    clr();i=(n+S.length)%S.length;var s=S[i];
+    scr.innerHTML='<div>'+s.h+'</div>';cap.textContent=s.c;stp.textContent=(i+1)+'/'+S.length;t0=Date.now();
+    var d=0;(s.ty||[]).forEach(function(a){(function(a,d0){tm.push(setTimeout(function(){typeInto(a[0],a[1],a[2]);},d0));})(a,300+d);d+=a[1].length*a[2]+300;});
+    if(s.run)tm.push(setTimeout(s.run,500));
+    var tapAt=Math.max(1700,d+700);
+    tm.push(setTimeout(function(){
+      var el=scr.querySelector(s.t);if(!el)return;
+      var w=ph.getBoundingClientRect(),r=el.getBoundingClientRect();
+      var x=r.left-w.left+Math.min(r.width/2,90),y=r.top-w.top+r.height/2;
+      cur.style.left=(x-4)+'px';cur.style.top=(y-3)+'px';
+      tm.push(setTimeout(function(){ripple(x,y);if(s.after)s.after();},1050));
+    },tapAt));
+  }
+  show(0);
   setInterval(function(){if(!playing)return;var p=(Date.now()-t0)/D;bar.style.width=Math.min(100,p*100)+'%';if(p>=1)show(i+1);},60);
   pp.addEventListener('click',function(){playing=!playing;pp.textContent=playing?'Pause':'Play';if(playing)t0=Date.now();});
 })();

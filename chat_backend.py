@@ -2128,6 +2128,27 @@ async def expiry_loop():
             print(f"[expiry] error: {e}")
         await asyncio.sleep(6 * 3600)
 
+# ── PHONE ALERT: instant Telegram message to the owner (optional). Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in Railway. ──
+def _tg_send(text):
+    tok = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    chat = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
+    if not tok or not chat: return False
+    import urllib.request as _ur, urllib.parse as _up
+    data = _up.urlencode({"chat_id": chat, "text": text[:3500], "disable_web_page_preview": "true"}).encode()
+    try:
+        _ur.urlopen(_ur.Request(f"https://api.telegram.org/bot{tok}/sendMessage", data=data), timeout=10).read()
+        return True
+    except Exception as ex:
+        print("telegram alert failed:", type(ex).__name__)
+        return False
+
+async def admin_ping(text):
+    """Never raises. Safe to call after any customer action."""
+    try:
+        await asyncio.to_thread(_tg_send, "AG Technicals\n" + text)
+    except Exception:
+        pass
+
 # ── VISITOR STATS: anonymous page views (no IP, no name). A random id from the browser is hashed. ──
 _visits_ready = False
 async def _ensure_visits(conn):
@@ -2247,6 +2268,14 @@ async def feedback_submit(req: FeedbackReq, request: Request):
             return JSONResponse({"ok": False, "error": "You can send 3 ideas a day. Please come back tomorrow."})
         await conn.execute("INSERT INTO ag_feedback(email,username,kind,message) VALUES($1,$2,$3,$4)",
                            email, str(user["username"] or "")[:60], kind, msg)
+    await admin_ping(f"New {kind} from {str(user['username'] or '')[:40]}\n{msg[:300]}\nOpen Admin > Feedback")
+    _fb_to = os.environ.get("ADMIN_EMAIL", "").strip()
+    if _fb_to:
+        try:
+            await asyncio.to_thread(send_email, _fb_to, f"New {kind} from {str(user['username'] or '')[:40]}",
+                f"<div style='font-family:Arial,sans-serif'><h3>New {kind}</h3><p style='white-space:pre-wrap'>{_html_pay.escape(msg)}</p><p>See it in Admin &gt; Feedback.</p></div>")
+        except Exception as ex:
+            print(f"feedback email failed: {ex}")
     return {"ok": True}
 
 @app.get("/api/feedback/my")
@@ -2737,6 +2766,7 @@ async def _pay_mark_paid(order_id: str, payment_id: str):
     except Exception as ex:
         print(f"receipt email failed: {ex}")
     admin_to = os.environ.get("ADMIN_EMAIL", "").strip()
+    await admin_ping(f"PAYMENT RECEIVED {amt}\n{row['product_name']}\n{row['name'] or ''} {row['phone'] or ''}")
     if admin_to:
         try:
             warn = "" if linked else f"<p style='color:#b00'><b>No account found for this email.</b> The customer's dashboard will not show this purchase until they sign up with {e(row['email'] or '')} (it links automatically at login). You can also add access by hand in Admin → Users & Access.</p>"
@@ -2919,6 +2949,7 @@ async def custom_request(req: CustomReq, request: Request):
     if admin_to:
         try:
             e = _html_pay.escape
+            await admin_ping(f"New custom tool request #{rid}\n{name} | WhatsApp {phone}\n{(details or '')[:300]}\nOpen Admin > Custom Requests")
             await asyncio.to_thread(send_email, admin_to, f"New custom tool request #{rid}: {name}",
                 f"<div style='font-family:Arial,sans-serif'><h3>New custom tool request</h3>"
                 f"<p><b>{e(name)}</b><br>WhatsApp: {e(phone)}<br>Market: {e(market or '-')} | Experience: {e(exp or '-')} | Timeframe: {e(tf or '-')}</p>"

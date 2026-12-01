@@ -245,12 +245,12 @@
   else run();
 })();
 
-/* Referral link: ?ref=REF-NAME is remembered and applied at checkout / signup */
+/* Referral link: ?ref=AGU-XXXXXX (the member's User ID) is remembered and applied at checkout / signup */
 (function(){
   try{
     var m=(location.search||'').match(/[?&]ref=([A-Za-z0-9-]{4,24})/);
     if(!m) return;
-    var c=m[1].toUpperCase(); if(c.indexOf('REF-')!==0) return;
+    var c=m[1].toUpperCase(); if(c.indexOf('REF-')!==0&&c.indexOf('AGU-')!==0) return;
     localStorage.setItem('ag_ref',c);
     function toast(){
       var d=document.createElement('div');

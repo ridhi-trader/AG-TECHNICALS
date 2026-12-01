@@ -1259,10 +1259,10 @@ async def signup(req: SignupReq, request: Request):
                 my_code, pending = "", ""
                 try:
                     await _ensure_rewards(conn)
-                    my_code = await _ensure_refcode(conn, row["email"])
+                    my_code = await _public_refcode(conn, row["email"])
                     rc = _re_u.sub(r"[^A-Z0-9-]", "", (req.ref or "").upper())[:24]
-                    if rc.startswith("REF-"):
-                        inviter = await conn.fetchval("SELECT email FROM ag_refcodes WHERE code=$1", rc)
+                    if _is_ref_code(rc):
+                        inviter = await _ref_owner(conn, rc)
                         if inviter and inviter != row["email"]:
                             await conn.execute("INSERT INTO ag_signup_ref(email,code) VALUES($1,$2) ON CONFLICT DO NOTHING", row["email"], rc)
                             pending = rc
@@ -1790,6 +1790,25 @@ async def rewards_quiz_answer(req: QuizAns, request: Request):
         if not first: return JSONResponse({"ok": False, "error": "You already answered today's question."})
     return {"ok": True, "correct": good, "explain": q[3], "bonus": good}
 
+def _is_ref_code(code):
+    c = (code or "").upper()
+    return c.startswith("REF-") or c.startswith("AGU-")
+
+async def _ref_owner(conn, code):
+    """Referral code = the member's User ID (AGU-XXXXXX). Older REF-xxxx codes keep working."""
+    c = (code or "").upper()
+    em = await conn.fetchval("SELECT email FROM ag_refcodes WHERE code=$1", c)
+    if em: return em
+    if c.startswith("AGU-"):
+        return await conn.fetchval("SELECT LOWER(email) FROM ag_users WHERE UPPER(uid)=$1", c)
+    return None
+
+async def _public_refcode(conn, email):
+    """The code shown to the member: their User ID when they have one, else the old REF code."""
+    uid = await conn.fetchval("SELECT uid FROM ag_users WHERE LOWER(email)=$1", email)
+    if uid: return str(uid).upper()
+    return await _ensure_refcode(conn, email)
+
 async def _ensure_refcode(conn, email):
     """Every account has one referral code, made from the username (REF-NAME)."""
     row = await conn.fetchrow("SELECT code FROM ag_refcodes WHERE email=$1", email)
@@ -1814,7 +1833,7 @@ async def rewards_ref(email: str, request: Request):
     async with pool.acquire() as conn:
         await _ensure_rewards(conn)
         if not await _verified_user(conn, email): return JSONResponse({"ok": False})
-        code = await _ensure_refcode(conn, email)
+        code = await _public_refcode(conn, email)
         if not code: return JSONResponse({"ok": False})
         n = await conn.fetchval("SELECT COUNT(*) FROM ag_refs WHERE referrer=$1", email)
     return {"ok": True, "code": code, "friends": int(n or 0)}
@@ -2205,11 +2224,11 @@ async def _voucher_check(conn, code, email):
     """Returns (row, error). Server is the only place that decides a voucher is valid."""
     code = _re_pay.sub(r"[^A-Z0-9-]", "", (code or "").upper())[:24]
     if not code: return None, ""
-    if code.startswith("REF-"):
-        ref = await conn.fetchrow("SELECT email FROM ag_refcodes WHERE code=$1", code)
+    if _is_ref_code(code):
+        ref_email = await _ref_owner(conn, code)
         me = (email or "").strip().lower()
-        if not ref: return None, "This referral code is not valid."
-        if ref["email"] == me: return None, "You cannot use your own referral code."
+        if not ref_email: return None, "This referral code is not valid."
+        if ref_email == me: return None, "You cannot use your own referral code."
         if await conn.fetchval("SELECT 1 FROM ag_orders WHERE LOWER(email)=$1 AND status='paid' LIMIT 1", me):
             return None, "Referral codes are only for your first purchase."
         if await conn.fetchval("SELECT 1 FROM ag_refs WHERE referee=$1", me):
@@ -2382,9 +2401,10 @@ async def _pay_mark_paid(order_id: str, payment_id: str):
         if not won:
             return out   # another request got there first and is sending the emails
         out = dict(won); out["linked"] = bool(user)
-        if won["voucher"] and won["voucher"].startswith("REF-"):
+        if won["voucher"] and _is_ref_code(won["voucher"]):
             try:
-                ref = await conn.fetchrow("SELECT email FROM ag_refcodes WHERE code=$1", won["voucher"])
+                _ro = await _ref_owner(conn, won["voucher"])
+                ref = {"email": _ro} if _ro else None
                 me = (won["email"] or "").strip().lower()
                 if ref and ref["email"] != me:
                     first = await conn.fetchval("INSERT INTO ag_refs(referee,referrer) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING 1", me, ref["email"])

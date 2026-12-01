@@ -1199,6 +1199,12 @@ async def startup():
         # NEVER crash on startup errors — log and continue
         print(f"STARTUP WARNING: {e} — continuing anyway")
 
+    try:
+        import asyncio as _asy2
+        _asy2.create_task(expiry_loop())
+    except Exception as e:
+        print(f"[expiry] failed to start: {e}")
+
     # ── Support email auto-reply bot (support@agtechnicals.com) ──
     try:
         import asyncio as _asyncio
@@ -1636,6 +1642,7 @@ _RW_DEFAULT = {
     "credit_days": 45,
     "credit_cap_pct": 50,       # AG Credit can pay at most this % of an order
     "games_enabled": True,
+    "expiry_reminders": True,
     "prices": {"tvTech": 15000, "tvTrade": 10000, "algoTech": 25000, "algoTrade": 25000},
 }
 _RW_CACHE = [0, None]
@@ -1650,7 +1657,7 @@ def _rw_clean(raw):
         except Exception: pass
     num("spins_per_purchase", 0, 10); num("voucher_days", 1, 365); num("friend_pct", 0, 50); num("ref_credit_pct", 0, 50)
     num("max_refs", 0, 1000); num("credit_days", 1, 730); num("credit_cap_pct", 0, 100)
-    for k in ("free_spin", "games_enabled"):
+    for k in ("free_spin", "games_enabled", "expiry_reminders"):
         if k in raw: c[k] = bool(raw[k])
     go = raw.get("games_off")
     if isinstance(go, list):
@@ -1996,6 +2003,116 @@ async def admin_users(request: Request):
     async with pool.acquire() as conn:
         rows = await conn.fetch("SELECT id,username,email,products,created_at,verified,uid FROM ag_users ORDER BY created_at DESC")
         return JSONResponse({"ok": True, "users": [{"id":r['id'],"username":r['username'],"uid":r['uid'] or "","email":r['email'],"products":r['products'],"joined":str(r['created_at'])[:10],"verified":r['verified']} for r in rows]})
+
+# ── VERIFIED CONTACT EMAIL: a member can add a real email (OTP check). Used for receipts and expiry reminders. ──
+_mailv_ready = False
+async def _ensure_mailv(conn):
+    global _mailv_ready
+    if _mailv_ready: return
+    await conn.execute("ALTER TABLE ag_users ADD COLUMN IF NOT EXISTS contact_email TEXT DEFAULT ''")
+    await conn.execute("ALTER TABLE ag_users ADD COLUMN IF NOT EXISTS contact_verified BOOLEAN DEFAULT FALSE")
+    _mailv_ready = True
+
+def _tok_uid(request):
+    t = request.headers.get("X-User-Token", "")
+    if not _chk_token(t): raise HTTPException(status_code=401, detail="Please log in again.")
+    return int(t.split(".")[0])
+
+class MailStartReq(BaseModel):
+    email: str
+class MailVerifyReq(BaseModel):
+    otp: str
+
+@app.get("/api/me/email")
+async def me_email(request: Request):
+    uid = _tok_uid(request)
+    pool = await get_db()
+    if not pool: return JSONResponse({"ok": False})
+    async with pool.acquire() as conn:
+        await _ensure_mailv(conn)
+        r = await conn.fetchrow("SELECT contact_email, contact_verified FROM ag_users WHERE id=$1", uid)
+    return {"ok": True, "email": (r["contact_email"] if r else "") or "", "verified": bool(r and r["contact_verified"])}
+
+@app.post("/api/me/email/start")
+async def me_email_start(req: MailStartReq, request: Request):
+    uid = _tok_uid(request)
+    rate_limit(request, "mailstart", 6, 3600, str(uid))
+    addr = (req.email or "").strip().lower()[:120]
+    if not _re_pay.fullmatch(r"[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}", addr) or _is_int_email(addr):
+        return JSONResponse({"ok": False, "error": "Please enter a valid email address."})
+    pool = await get_db()
+    if not pool: return JSONResponse({"ok": False, "error": "Database unavailable"})
+    async with pool.acquire() as conn:
+        await _ensure_mailv(conn)
+        if await conn.fetchrow("SELECT 1 FROM ag_users WHERE LOWER(contact_email)=$1 AND contact_verified=TRUE AND id<>$2", addr, uid):
+            return JSONResponse({"ok": False, "error": "This email is already linked to another account."})
+        purpose = f"mail{uid}"
+        await conn.execute("DELETE FROM ag_otps WHERE purpose=$1", purpose)
+        otp = gen_otp()
+        await conn.execute("INSERT INTO ag_otps (email,otp,purpose,expires_at) VALUES ($1,$2,$3,$4)", addr, otp, purpose, datetime.utcnow() + timedelta(minutes=10))
+    try:
+        send_email(addr, "AG Technicals — Verify Your Email", otp_email_html(otp, 'signup'))
+    except Exception:
+        return JSONResponse({"ok": False, "error": "Could not send the email right now. Please try again in a few minutes."})
+    return {"ok": True}
+
+@app.post("/api/me/email/verify")
+async def me_email_verify(req: MailVerifyReq, request: Request):
+    uid = _tok_uid(request)
+    rate_limit(request, "mailver", 8, 900, str(uid))
+    pool = await get_db()
+    if not pool: return JSONResponse({"ok": False, "error": "Database unavailable"})
+    async with pool.acquire() as conn:
+        await _ensure_mailv(conn)
+        row = await conn.fetchrow("SELECT * FROM ag_otps WHERE purpose=$1 AND otp=$2 AND used=FALSE AND expires_at > NOW()", f"mail{uid}", (req.otp or "").strip())
+        if not row: return JSONResponse({"ok": False, "error": "Wrong or expired code."})
+        if await conn.fetchrow("SELECT 1 FROM ag_users WHERE LOWER(contact_email)=$1 AND contact_verified=TRUE AND id<>$2", row["email"], uid):
+            return JSONResponse({"ok": False, "error": "This email is already linked to another account."})
+        await conn.execute("UPDATE ag_otps SET used=TRUE WHERE id=$1", row["id"])
+        await conn.execute("UPDATE ag_users SET contact_email=$1, contact_verified=TRUE WHERE id=$2", row["email"], uid)
+    return {"ok": True, "email": row["email"]}
+
+# ── EXPIRY REMINDERS: one email when a voucher or AG Credit is about to end (only verified emails) ──
+async def _expiry_run():
+    pool = await get_db()
+    if not pool: return 0
+    sent = 0
+    async with pool.acquire() as conn:
+        await _ensure_rewards(conn); await _ensure_mailv(conn)
+        if not (await _rw_cfg(conn)).get("expiry_reminders", True): return 0
+        await conn.execute("ALTER TABLE ag_vouchers ADD COLUMN IF NOT EXISTS reminded BOOLEAN DEFAULT FALSE")
+        await conn.execute("ALTER TABLE ag_credits ADD COLUMN IF NOT EXISTS reminded BOOLEAN DEFAULT FALSE")
+        users = await conn.fetch("SELECT id, username, email, contact_email FROM ag_users WHERE contact_verified=TRUE AND contact_email<>''")
+        for u in users:
+            vs = await conn.fetch("SELECT code, pct, expires_at FROM ag_vouchers WHERE owner_email=$1 AND active=TRUE AND used<max_uses AND COALESCE(reminded,FALSE)=FALSE AND expires_at > NOW() AND expires_at < NOW() + INTERVAL '5 days'", u["email"])
+            cs = await conn.fetch("SELECT id, remaining_paise, expires_at FROM ag_credits WHERE email=$1 AND remaining_paise>0 AND COALESCE(reminded,FALSE)=FALSE AND expires_at > NOW() AND expires_at < NOW() + INTERVAL '5 days'", u["email"])
+            if not vs and not cs: continue
+            lines = [f"<li>Voucher <b>{v['code']}</b> ({v['pct']}% off a purchase) ends on {v['expires_at'].strftime('%d %b %Y')}</li>" for v in vs]
+            lines += [f"<li>AG Credit Rs {c['remaining_paise']/100:,.0f} ends on {c['expires_at'].strftime('%d %b %Y')}</li>" for c in cs]
+            body = ('<div style="background:#0d0d0f;padding:32px;font-family:Inter,sans-serif;color:#fff;max-width:520px;margin:0 auto;border-radius:16px;">'
+                    '<div style="font-size:22px;font-weight:800;color:#e8b84b;margin-bottom:10px;">AG Technicals</div>'
+                    f'<div style="font-size:14px;color:#cfcfe0;margin-bottom:14px;">Hi {_html_pay.escape(u["username"])}, these rewards end soon:</div>'
+                    f'<ul style="font-size:14px;color:#fff;line-height:1.8;">{"".join(lines)}</ul>'
+                    '<div style="font-size:13px;color:#a0a0b8;margin:12px 0;">Rewards are product discounts only and cannot be paid out as cash. Use them at checkout on agtechnicals.com.</div>'
+                    '<div style="font-size:11px;color:#7e7a90;">To stop these emails, write to support@agtechnicals.com.</div></div>')
+            try:
+                await asyncio.get_event_loop().run_in_executor(None, send_email, u["contact_email"], "AG Technicals — your reward ends soon", body)
+            except Exception as e:
+                print("expiry email failed", e); continue
+            for v in vs: await conn.execute("UPDATE ag_vouchers SET reminded=TRUE WHERE code=$1", v["code"])
+            for c in cs: await conn.execute("UPDATE ag_credits SET reminded=TRUE WHERE id=$1", c["id"])
+            sent += 1
+    return sent
+
+async def expiry_loop():
+    await asyncio.sleep(120)
+    while True:
+        try:
+            n = await _expiry_run()
+            if n: print(f"[expiry] reminder emails sent: {n}")
+        except Exception as e:
+            print(f"[expiry] error: {e}")
+        await asyncio.sleep(6 * 3600)
 
 # ── VISITOR STATS: anonymous page views (no IP, no name). A random id from the browser is hashed. ──
 _visits_ready = False

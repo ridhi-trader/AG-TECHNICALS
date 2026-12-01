@@ -108,6 +108,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
 .pk.on b{color:var(--g5);}
 @media(max-width:520px){.pick{grid-template-columns:1fr;}}
 </style>
+<script src="/ag-rw.js"></script>
 </head>
 <body>
 <nav>
@@ -131,8 +132,8 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
     <div class="form-sub">Fill in your details — we'll get back to you within 24 hours.</div>
     <div class="sec-h">What do you need?</div>
     <div class="pick">
-      <button type="button" class="pk" id="pkInd" onclick="pickType('Indicator (TradingView)')"><span class="pe">📈</span><b>TradingView Indicator</b><small>Starts from ₹25,000</small></button>
-      <button type="button" class="pk" id="pkAlgo" onclick="pickType('Algo (MT5 Expert Advisor)')"><span class="pe">🤖</span><b>MT5 Algo (EA)</b><small>Starts from ₹50,000</small></button>
+      <button type="button" class="pk" id="pkInd" onclick="pickType('Indicator (TradingView)')"><span class="pe">📈</span><b>TradingView Indicator</b><small>Starts from <span data-pr="tvTotal">₹25,000</span></small></button>
+      <button type="button" class="pk" id="pkAlgo" onclick="pickType('Algo (MT5 Expert Advisor)')"><span class="pe">🤖</span><b>MT5 Algo (EA)</b><small>Starts from <span data-pr="algoTotal">₹50,000</span></small></button>
     </div>
     <select id="csType" style="display:none"><option value=""></option><option value="Indicator (TradingView)"></option><option value="Algo (MT5 Expert Advisor)"></option></select>
     <div id="csTypeNote" style="font-size:13px;color:var(--t3);margin:10px 0 0;line-height:1.6;min-height:18px"></div>
@@ -200,15 +201,15 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
   <div class="pr-grid">
     <div class="pr-card">
       <h3>TradingView Indicator</h3>
-      <div class="pr-row"><span>Technical structure</span><b>from ₹15,000</b></div>
-      <div class="pr-row"><span>Trade structure</span><b>from ₹10,000</b></div>
-      <div class="pr-tot"><span>Starts from</span><b>₹25,000</b></div>
+      <div class="pr-row"><span>Technical structure</span><b>from <span data-pr="tvTech">₹15,000</span></b></div>
+      <div class="pr-row"><span>Trade structure</span><b>from <span data-pr="tvTrade">₹10,000</span></b></div>
+      <div class="pr-tot"><span>Starts from</span><b data-pr="tvTotal">₹25,000</b></div>
     </div>
     <div class="pr-card">
       <h3>MT5 Algo (Expert Advisor)</h3>
-      <div class="pr-row"><span>Technical structure</span><b>from ₹25,000</b></div>
-      <div class="pr-row"><span>Trade structure</span><b>from ₹25,000</b></div>
-      <div class="pr-tot"><span>Starts from</span><b>₹50,000</b></div>
+      <div class="pr-row"><span>Technical structure</span><b>from <span data-pr="algoTech">₹25,000</span></b></div>
+      <div class="pr-row"><span>Trade structure</span><b>from <span data-pr="algoTrade">₹25,000</span></b></div>
+      <div class="pr-tot"><span>Starts from</span><b data-pr="algoTotal">₹50,000</b></div>
     </div>
   </div>
   <div class="doc-box">
@@ -296,12 +297,16 @@ function pickType(val){
   typeNote();
   var r=document.getElementById('csRest'); if(r.getAttribute('data-s')!=='1'){ r.setAttribute('data-s','1'); setTimeout(function(){ r.scrollIntoView({behavior:'smooth',block:'start'}); },60); }
 }
+function prc(){ var p=(window.AGRW||{}).prices||{tvTech:15000,tvTrade:10000,algoTech:25000,algoTrade:25000}, f=window.agInr||function(n){return '₹'+n;}; return {tvTech:f(p.tvTech),tvTrade:f(p.tvTrade),tvTotal:f(p.tvTech+p.tvTrade),algoTech:f(p.algoTech),algoTrade:f(p.algoTrade),algoTotal:f(p.algoTech+p.algoTrade)}; }
+function fillPrices(){ var q=prc(); Array.prototype.forEach.call(document.querySelectorAll('[data-pr]'),function(e){ e.textContent=q[e.getAttribute('data-pr')]; }); }
+window.agRwReady=function(){ fillPrices(); typeNote(); };
 function typeNote(){
-  var v=document.getElementById('csType').value, n=document.getElementById('csTypeNote');
-  n.innerHTML = v.indexOf('Indicator')===0 ? 'TradingView indicator: Technical structure from <b style="color:#f5c542">₹15,000</b> + Trade structure from <b style="color:#f5c542">₹10,000</b> = starts from <b style="color:#f5c542">₹25,000</b>.'
-    : v.indexOf('Algo')===0 ? 'MT5 algo: Technical structure from <b style="color:#f5c542">₹25,000</b> + Trade structure from <b style="color:#f5c542">₹25,000</b> = starts from <b style="color:#f5c542">₹50,000</b>.' : '';
+  var v=document.getElementById('csType').value, n=document.getElementById('csTypeNote'), q=prc(), b=function(t){return '<b style="color:#f5c542">'+t+'</b>';};
+  n.innerHTML = v.indexOf('Indicator')===0 ? 'TradingView indicator: Technical structure from '+b(q.tvTech)+' + Trade structure from '+b(q.tvTrade)+' = starts from '+b(q.tvTotal)+'.'
+    : v.indexOf('Algo')===0 ? 'MT5 algo: Technical structure from '+b(q.algoTech)+' + Trade structure from '+b(q.algoTrade)+' = starts from '+b(q.algoTotal)+'.' : '';
   if(n.innerHTML) n.innerHTML+=' Final price is confirmed after we review your rules.';
 }
+fillPrices();
 function sendSite(){
   var name=document.getElementById('csName').value.trim(), wa=document.getElementById('csWa').value.trim();
   var m=document.getElementById('csSiteMsg'), b=document.getElementById('csSite');

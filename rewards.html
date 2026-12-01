@@ -37,19 +37,20 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:32px 0 12px;text
 .fine{font-size:13px;color:#8c8c8c;line-height:1.6;margin-top:28px;text-align:left;}
 .login a{color:#000;background:var(--g5);padding:12px 26px;border-radius:10px;font-weight:700;text-decoration:none;display:inline-block;}
 </style>
+<script src="/ag-rw.js"></script>
 </head>
 <body>
 <nav><a class="logo" href="/">AG Technicals</a><a class="back" href="/">← Home</a></nav>
 <div class="wrap">
   <div class="tag">Daily Rewards</div>
   <h1>Spin &amp; Save</h1>
-  <p class="sub">Your first spin is free. Every purchase on AG Technicals gives you 1 more spin. Win discount vouchers for our software and learning products.</p>
+  <p class="sub" id="rwSub"></p>
   <div id="app"></div>
-  <p class="fine"><b>How it works.</b> Free to play, nothing to pay or deposit. Prizes are discount vouchers (5% to 20%) for AG Technicals products only. No cash prizes, no money withdrawal. Your first spin is free, and you get 1 extra spin with each purchase (bonus only, spins cannot be bought). A voucher is valid for 45 days, works once, and only with the email of the account that won it. AG Credit is a discount balance for future purchases on this site only, has no cash value, cannot be withdrawn or transferred, and expires after 45 days. Offers can be changed or stopped at any time. This is software and education, not investment advice or a promise of profit.</p>
+  <p class="fine" id="rwFine"></p>
 </div>
 <script>
 (function(){
-  var SEG=[5,10,0,15,5,20,0,10], COL=['#f5c542','#1c1c1c'], app=document.getElementById('app'), user=null, rot=0, busy=false;
+  var RW=window.AGRW||{}; function wheelFrom(c){ var l=(c.prizes||[]).map(function(x){return Number(x[0]);}); if(!l.length) l=[0,5,10]; var a=[]; for(var i=0;i<8;i++) a.push(l[i%l.length]); return a; } function rwText(){ RW=window.AGRW||RW; var nz=(RW.prizes||[]).map(function(x){return Number(x[0]);}).filter(Boolean), lo=Math.min.apply(null,nz), hi=Math.max.apply(null,nz); var sp=RW.spins_per_purchase||0; document.getElementById('rwSub').textContent=(RW.free_spin?'Your first spin is free. ':'')+(sp?'Every purchase on AG Technicals gives you '+sp+(sp>1?' more spins. ':' more spin. '):'')+'Win discount vouchers for our software and learning products.'; document.getElementById('rwFine').innerHTML='<b>How it works.</b> Free to play, nothing to pay or deposit. Prizes are discount vouchers'+(nz.length?' ('+lo+'% to '+hi+'%)':'')+' for AG Technicals products only. No cash prizes, no money withdrawal. '+(RW.free_spin?'Your first spin is free, and you get ':'You get ')+sp+' extra spin'+(sp===1?'':'s')+' with each purchase (bonus only, spins cannot be bought). A voucher is valid for '+RW.voucher_days+' days, works once, and only with the email of the account that won it. AG Credit is a discount balance for future purchases on this site only, has no cash value, cannot be withdrawn or transferred, and expires after '+RW.credit_days+' days. Offers can be changed or stopped at any time. This is software and education, not investment advice or a promise of profit.'; } var SEG=wheelFrom(RW), COL=['#f5c542','#1c1c1c'], app=document.getElementById('app'), user=null, rot=0, busy=false;
   try{ var u=JSON.parse(localStorage.getItem('ag_user')||'null'); if(u&&u.email) user=u; }catch(e){}
   function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   if(/[?&]embed=1/.test(location.search)){ var _n=document.querySelector('nav'); if(_n) _n.style.display='none'; }
@@ -66,15 +67,15 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:32px 0 12px;text
     }
     cx.beginPath(); cx.arc(R,R,38,0,7); cx.fillStyle='#000'; cx.fill(); cx.strokeStyle='#f5c542'; cx.lineWidth=5; cx.stroke();
   }
-  draw();
+  draw(); rwText(); window.agRwReady=function(c){ RW=c; SEG=wheelFrom(c); rwText(); draw(); };
   function mine(){
     fetch('/api/rewards/my?email='+encodeURIComponent(user.email)).then(function(r){return r.json();}).then(function(j){
       var m=document.getElementById('mine');
       if(!j.ok){ m.textContent='Log in again to see your vouchers.'; return; }
       var sl=Number(j.spins_left||0);
-      document.getElementById('spl').textContent=sl>0?('Spins left: '+sl):'No spins left. You get 1 spin with every purchase.';
+      document.getElementById('spl').textContent=sl>0?('Spins left: '+sl):'No spins left. You get '+(RW.spins_per_purchase||1)+' spin'+((RW.spins_per_purchase||1)===1?'':'s')+' with every purchase.';
       if(sl<=0){ go.disabled=true; go.textContent='No spins left'; } else if(!busy){ go.disabled=false; go.textContent='SPIN'; }
-      document.getElementById('wal').innerHTML=(j.credit_paise>0)?'<div class="win" style="text-align:left">AG Credit balance<b>₹'+(j.credit_paise/100).toLocaleString('en-IN')+'</b><div class="fine">Use it at checkout (up to 50% of an order). Valid till '+esc(new Date(j.credit_expires).toLocaleDateString('en-IN'))+'. No cash value.</div></div>':'';
+      document.getElementById('wal').innerHTML=(j.credit_paise>0)?'<div class="win" style="text-align:left">AG Credit balance<b>₹'+(j.credit_paise/100).toLocaleString('en-IN')+'</b><div class="fine">Use it at checkout (up to '+RW.credit_cap_pct+'% of an order). Valid till '+esc(new Date(j.credit_expires).toLocaleDateString('en-IN'))+'. No cash value.</div></div>':'';
       m.innerHTML=(j.vouchers&&j.vouchers.length)?j.vouchers.map(function(v){return '<div class="v"><span><b>'+esc(v.code)+'</b> · '+Number(v.pct)+'% off</span><span style="color:#8c8c8c">till '+esc(new Date(v.expires).toLocaleDateString('en-IN'))+'</span></div>';}).join('')+'<p class="fine">Type the code in the Voucher box when you buy.</p>':'<p class="sub">No active vouchers yet.</p>';
     }).catch(function(){document.getElementById('mine').textContent='Could not load.';});
   }
@@ -100,13 +101,13 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:32px 0 12px;text
       if(!j.ok){ el.textContent='Could not load.'; return; }
       var link=location.origin+'/?ref='+encodeURIComponent(j.code);
       el.style.textAlign='center';
-      el.innerHTML='Share your code or QR. Your friend gets <b style="display:inline;font-size:inherit;letter-spacing:normal;margin:0;word-break:normal">10% off</b> their first purchase. When they buy, you get <b style="display:inline;font-size:inherit;letter-spacing:normal;margin:0;word-break:normal">AG Credit worth 10%</b> of their order, to use as a discount on your own future purchases.'
+      el.innerHTML='Share your code or QR. Your friend gets <b style="display:inline;font-size:inherit;letter-spacing:normal;margin:0;word-break:normal">'+RW.friend_pct+'% off</b> their first purchase. When they buy, you get <b style="display:inline;font-size:inherit;letter-spacing:normal;margin:0;word-break:normal">AG Credit worth '+RW.ref_credit_pct+'%</b> of their order, to use as a discount on your own future purchases.'
         +'<b>'+esc(j.code)+'</b>'
-        +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 16px"><button class="cp" id="cpr">Copy code</button><button class="cp" id="cpl">Copy link</button><a class="cp" id="wa" target="_blank" rel="noopener" style="text-decoration:none" href="https://wa.me/?text='+encodeURIComponent('Get 10% off your first purchase at AG Technicals: '+link)+'">Share on WhatsApp</a></div>'
+        +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 16px"><button class="cp" id="cpr">Copy code</button><button class="cp" id="cpl">Copy link</button><a class="cp" id="wa" target="_blank" rel="noopener" style="text-decoration:none" href="https://wa.me/?text='+encodeURIComponent('Get '+RW.friend_pct+'% off your first purchase at AG Technicals: '+link)+'">Share on WhatsApp</a></div>'
         +'<div id="qrwrap" style="background:#fff;display:inline-block;padding:14px;border-radius:14px"></div>'
         +'<div class="fine" style="text-align:center;margin-top:10px">Anyone who scans this QR opens our site with your code already saved. It is applied at checkout.</div>'
         +'<div style="margin:10px 0"><button class="cp" id="dlq">Download QR</button></div>'
-        +'<div class="fine">Friends joined so far: '+Number(j.friends)+' (max 10 rewards). Credit is valid 45 days and is a discount only, no cash. Not valid on your own purchases.</div>';
+        +'<div class="fine">Friends joined so far: '+Number(j.friends)+' (max '+RW.max_refs+' rewards). Credit is valid '+RW.credit_days+' days and is a discount only, no cash. Not valid on your own purchases.</div>';
       document.getElementById('cpr').onclick=function(){ try{navigator.clipboard.writeText(j.code);this.textContent='Copied';}catch(e){} };
       document.getElementById('cpl').onclick=function(){ try{navigator.clipboard.writeText(link);this.textContent='Copied';}catch(e){} };
       function mkqr(){
@@ -129,7 +130,7 @@ h2{font-family:'Space Grotesk',sans-serif;font-size:22px;margin:32px 0 12px;text
       var a=360/SEG.length; rot+=360*5+((360-(i*a))-(rot%360)+360)%360;
       cv.style.transition='transform 4.2s cubic-bezier(.12,.7,.1,1)'; cv.style.transform='rotate('+rot+'deg)';
       setTimeout(function(){
-        if(j.pct){ msg.textContent='You won '+j.pct+'% off!'; res.innerHTML='<div class="win">Your voucher code<b>'+esc(j.code)+'</b><button class="cp" id="cp">Copy</button><div class="fine" style="text-align:center">Valid 45 days, one use.</div></div>';
+        if(j.pct){ msg.textContent='You won '+j.pct+'% off!'; res.innerHTML='<div class="win">Your voucher code<b>'+esc(j.code)+'</b><button class="cp" id="cp">Copy</button><div class="fine" style="text-align:center">Valid '+RW.voucher_days+' days, one use.</div></div>';
           document.getElementById('cp').onclick=function(){ try{navigator.clipboard.writeText(j.code);this.textContent='Copied';}catch(e){} }; }
         else msg.textContent='No voucher this time. You can get another spin with your next purchase, or earn AG Credit by referring a friend below.';
         busy=false; mine();

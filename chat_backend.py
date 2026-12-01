@@ -1506,9 +1506,13 @@ async def set_config(req: ConfigSetReq, request: Request):
     verify_admin_token(request)
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False})
+    _val = req.value
+    if req.key == "ag_rewards_cfg":   # store only the cleaned, range-checked settings
+        try: _val = json.dumps(_rw_clean(json.loads(req.value)))
+        except Exception: return JSONResponse({"ok": False, "error": "Invalid settings"})
     async with pool.acquire() as conn:
-        await conn.execute("INSERT INTO ag_config(key,value,updated_at) VALUES($1,$2,NOW()) ON CONFLICT(key) DO UPDATE SET value=$2,updated_at=NOW()", req.key, req.value)
-        _CFG_CACHE.clear()
+        await conn.execute("INSERT INTO ag_config(key,value,updated_at) VALUES($1,$2,NOW()) ON CONFLICT(key) DO UPDATE SET value=$2,updated_at=NOW()", req.key, _val)
+        _CFG_CACHE.clear(); _RW_CACHE[1] = None
         return JSONResponse({"ok": True})
 
 
@@ -1618,7 +1622,63 @@ async def make_post_key(request: Request):
 
 # ── REWARDS: daily spin + vouchers ────────────────────────────────────────────
 import random as _rnd
-_SPIN_PRIZES = [(0, 18), (5, 34), (10, 28), (15, 13), (20, 7)]   # (percent off, weight). 0 = better luck next time
+_SPIN_PRIZES = [(0, 18), (5, 34), (10, 28), (15, 13), (20, 7)]   # default (percent off, weight). 0 = better luck next time
+
+# Everything below can be changed from Admin > Rewards Settings (stored as JSON in ag_config key ag_rewards_cfg).
+_RW_DEFAULT = {
+    "prizes": [[0, 18], [5, 34], [10, 28], [15, 13], [20, 7]],
+    "free_spin": True,          # first spin free
+    "spins_per_purchase": 1,
+    "voucher_days": 45,
+    "friend_pct": 10,           # discount the invited friend gets on the first purchase
+    "ref_credit_pct": 10,       # AG Credit the referrer gets, % of the friend's paid amount
+    "max_refs": 10,             # how many referrals can earn credit
+    "credit_days": 45,
+    "credit_cap_pct": 50,       # AG Credit can pay at most this % of an order
+    "games_enabled": True,
+    "prices": {"tvTech": 15000, "tvTrade": 10000, "algoTech": 25000, "algoTrade": 25000},
+}
+_RW_CACHE = [0, None]
+
+def _rw_clean(raw):
+    c = json.loads(json.dumps(_RW_DEFAULT))
+    if not isinstance(raw, dict): return c
+    def num(k, lo, hi):
+        try:
+            v = int(float(raw.get(k)))
+            if lo <= v <= hi: c[k] = v
+        except Exception: pass
+    num("spins_per_purchase", 0, 10); num("voucher_days", 1, 365); num("friend_pct", 0, 50); num("ref_credit_pct", 0, 50)
+    num("max_refs", 0, 1000); num("credit_days", 1, 730); num("credit_cap_pct", 0, 100)
+    for k in ("free_spin", "games_enabled"):
+        if k in raw: c[k] = bool(raw[k])
+    pz = raw.get("prizes")
+    if isinstance(pz, list):
+        out = []
+        for it in pz[:8]:
+            try:
+                pc, w = int(float(it[0])), int(float(it[1]))
+                if 0 <= pc <= 50 and 0 <= w <= 1000: out.append([pc, w])
+            except Exception: pass
+        if out and sum(w for _, w in out) > 0: c["prizes"] = out
+    pr = raw.get("prices")
+    if isinstance(pr, dict):
+        for k in c["prices"]:
+            try:
+                v = int(float(pr.get(k)))
+                if 0 < v < 10000000: c["prices"][k] = v
+            except Exception: pass
+    return c
+
+async def _rw_cfg(conn):
+    if _RW_CACHE[1] is not None and time.time() - _RW_CACHE[0] < 20: return _RW_CACHE[1]
+    raw = None
+    try:
+        row = await conn.fetchrow("SELECT value FROM ag_config WHERE key='ag_rewards_cfg'")
+        if row and row["value"]: raw = json.loads(row["value"])
+    except Exception: raw = None
+    c = _rw_clean(raw); _RW_CACHE[0] = time.time(); _RW_CACHE[1] = c
+    return c
 _VCH_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 def _ist_today():
@@ -1627,16 +1687,14 @@ def _ist_today():
 async def _verified_user(conn, email):
     return await conn.fetchrow("SELECT id,username FROM ag_users WHERE LOWER(email)=$1 AND verified=TRUE", (email or "").strip().lower())
 
-_VOUCHER_DAYS = 45
-_CREDIT_DAYS = 45
-_CREDIT_CAP_PCT = 50   # AG Credit can pay at most this % of an order
 
 async def _credit_balance(conn, email):
     return int(await conn.fetchval("SELECT COALESCE(SUM(remaining_paise),0) FROM ag_credits WHERE email=$1 AND remaining_paise>0 AND expires_at>NOW()", email) or 0)
 
 async def _spin_credits(conn, email):
     """(earned, used) purchase spins. One spin per paid order; refunded orders do not count."""
-    earned = int(await conn.fetchval("SELECT COUNT(*) FROM ag_orders WHERE LOWER(email)=$1 AND status='paid'", email) or 0)
+    cfg = await _rw_cfg(conn)
+    earned = int(await conn.fetchval("SELECT COUNT(*) FROM ag_orders WHERE LOWER(email)=$1 AND status='paid'", email) or 0) * cfg["spins_per_purchase"]
     used = int(await conn.fetchval("SELECT COUNT(*) FROM ag_spins WHERE LEFT(email, $2)=$1", email + "|p", len(email) + 2) or 0)
     return earned, used
 
@@ -1656,13 +1714,14 @@ async def rewards_spin(req: SpinReq, request: Request):
         day = _ist_today()
         _prev_any = await conn.fetchrow("SELECT prize,code FROM ag_spins WHERE email=$1 OR email=$2 LIMIT 1", email, email + "|bonus")
         pkey = None
-        if _prev_any:
+        cfg = await _rw_cfg(conn)
+        if _prev_any or not cfg["free_spin"]:
             earned, used = await _spin_credits(conn, email)
             if used >= earned:
-                return JSONResponse({"ok": False, "already": True, "error": "No spins left. You get 1 new spin with every purchase.", "prize": _prev_any["prize"], "code": _prev_any["code"]})
+                return JSONResponse({"ok": False, "already": True, "error": "No spins left. You get new spins with your purchases.", "prize": _prev_any["prize"] if _prev_any else "", "code": _prev_any["code"] if _prev_any else ""})
             pkey = f"{email}|p{used + 1}"
         r = _rnd.SystemRandom()
-        pct = r.choices([p for p, w in _SPIN_PRIZES], weights=[w for p, w in _SPIN_PRIZES])[0]
+        pct = r.choices([p for p, w in cfg["prizes"]], weights=[w for p, w in cfg["prizes"]])[0]
         code = ""
         if pct:
             code = "AG" + "".join(r.choice(_VCH_ALPHA) for _ in range(6))
@@ -1679,7 +1738,7 @@ async def rewards_spin(req: SpinReq, request: Request):
                                  "prize": prev["prize"] if prev else "", "code": prev["code"] if prev else ""})
         exp = None
         if pct:
-            exp = datetime.utcnow() + timedelta(days=_VOUCHER_DAYS)
+            exp = datetime.utcnow() + timedelta(days=cfg["voucher_days"])
             await conn.execute("INSERT INTO ag_vouchers(code,pct,owner_email,max_uses,expires_at,source) VALUES($1,$2,$3,1,$4,'spin')",
                                code, pct, email, exp)
         earned, used = await _spin_credits(conn, email)
@@ -1701,7 +1760,9 @@ async def rewards_my(email: str, request: Request):
         earned, used = await _spin_credits(conn, email)
         bal = await _credit_balance(conn, email)
         cexp = await conn.fetchval("SELECT MIN(expires_at) FROM ag_credits WHERE email=$1 AND remaining_paise>0 AND expires_at>NOW()", email)
-    spins_left = max(0, earned - used) + (0 if spun else 1)
+    async with pool.acquire() as _c3:
+        _cfg3 = await _rw_cfg(_c3)
+    spins_left = max(0, earned - used) + (0 if (spun or not _cfg3["free_spin"]) else 1)
     pend = ""
     async with pool.acquire() as conn2:
         _p = await conn2.fetchval("SELECT code FROM ag_signup_ref WHERE email=$1", email)
@@ -2025,7 +2086,7 @@ async def admin_feedback_act(fid: int, req: FeedbackActReq, request: Request):
         code = row["voucher"] or ""
         if req.status == "applied" and req.pct and not code:
             code = "AG" + "".join(_rnd.SystemRandom().choice(_VCH_ALPHA) for _ in range(6))
-            exp = datetime.utcnow() + timedelta(days=_VOUCHER_DAYS)
+            exp = datetime.utcnow() + timedelta(days=(await _rw_cfg(conn))["voucher_days"])
             await conn.execute("INSERT INTO ag_vouchers(code,pct,owner_email,max_uses,expires_at,source) VALUES($1,$2,$3,1,$4,'idea')",
                                code, req.pct, row["email"], exp)
         await conn.execute("UPDATE ag_feedback SET status=$1, voucher=$2 WHERE id=$3", req.status, code, fid)
@@ -2233,7 +2294,9 @@ async def _voucher_check(conn, code, email):
             return None, "Referral codes are only for your first purchase."
         if await conn.fetchval("SELECT 1 FROM ag_refs WHERE referee=$1", me):
             return None, "Referral code already used on this email."
-        return {"code": code, "pct": 10}, ""
+        _fp = (await _rw_cfg(conn))["friend_pct"]
+        if _fp <= 0: return None, "Referral discount is not active right now."
+        return {"code": code, "pct": _fp}, ""
     row = await conn.fetchrow("SELECT * FROM ag_vouchers WHERE code=$1", code)
     if not row or not row["active"]: return None, "This voucher code is not valid."
     if row["expires_at"] and row["expires_at"] < datetime.utcnow(): return None, "This voucher has expired."
@@ -2355,7 +2418,7 @@ async def pay_create_order(req: PayOrderReq, request: Request):
         credit = 0
         if req.use_credit:
             bal = await _credit_balance(conn, email)
-            credit = max(0, min(bal, amount * _CREDIT_CAP_PCT // 100, amount - 100))
+            credit = max(0, min(bal, amount * (await _rw_cfg(conn))["credit_cap_pct"] // 100, amount - 100))
             amount -= credit
         try:
             async with httpx.AsyncClient(timeout=20) as client:
@@ -2409,11 +2472,12 @@ async def _pay_mark_paid(order_id: str, payment_id: str):
                 if ref and ref["email"] != me:
                     first = await conn.fetchval("INSERT INTO ag_refs(referee,referrer) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING 1", me, ref["email"])
                     n = await conn.fetchval("SELECT COUNT(*) FROM ag_refs WHERE referrer=$1", ref["email"])
-                    if first and n <= 10:
-                        cr = int(won["amount_paise"] + (won["credit_paise"] or 0)) // 10   # 10% of the order value
+                    _cf = await _rw_cfg(conn)
+                    if first and n <= _cf["max_refs"]:
+                        cr = int(won["amount_paise"] + (won["credit_paise"] or 0)) * _cf["ref_credit_pct"] // 100   # % of the order value
                         if cr > 0:
                             await conn.execute("INSERT INTO ag_credits(email,amount_paise,remaining_paise,expires_at,source,order_id) VALUES($1,$2,$2,$3,'referral',$4)",
-                                               ref["email"], cr, datetime.utcnow() + timedelta(days=_CREDIT_DAYS), order_id)
+                                               ref["email"], cr, datetime.utcnow() + timedelta(days=_cf["credit_days"]), order_id)
             except Exception as ex:
                 print("referral reward failed:", ex)
         elif won["voucher"]:
@@ -2587,7 +2651,7 @@ async def admin_order_status(req: OrderStatusReq, request: Request):
             await conn.execute("UPDATE ag_credits SET remaining_paise=0 WHERE order_id=$1 AND source='referral'", req.order_id)   # referral credit earned from this order is cancelled
             if (row["credit_paise"] or 0) > 0:   # give back the AG Credit that was used on this order
                 await conn.execute("INSERT INTO ag_credits(email,amount_paise,remaining_paise,expires_at,source,order_id) VALUES($1,$2,$2,$3,'refund',$4)",
-                                   (row["email"] or "").strip().lower(), int(row["credit_paise"]), datetime.utcnow() + timedelta(days=_CREDIT_DAYS), req.order_id)
+                                   (row["email"] or "").strip().lower(), int(row["credit_paise"]), datetime.utcnow() + timedelta(days=(await _rw_cfg(conn))["credit_days"]), req.order_id)
         except Exception as ex:
             print("credit refund failed:", ex)
         em = (row["email"] or "").strip().lower()

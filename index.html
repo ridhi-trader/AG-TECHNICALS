@@ -359,6 +359,7 @@ h1,h2,h3,h4,.step-title,.feat-title,.node-title,.ea-name,
 @media(max-width:900px){.hero-field{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 25%,#000 80%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 25%,#000 80%,transparent 100%);opacity:.7;}}
 @media(prefers-reduced-motion:reduce){.hero h1 .g{transition:none;}}
 </style>
+<script src="/ag-rw.js"></script>
 </head>
 <body>
 
@@ -983,7 +984,7 @@ function mergeProducts(src){
   [
     {id:'apps',name:'Apps',icon:'📱',sub:'Social Hub & AG Tracker',badge:'APPS',title:'Apps',desc:'Our ready-to-use apps: Social Hub for multi-account posting and AG Tracker for field tracking.',cta:'View Apps →',type:'page',url:'apps',hidden:false,img:'',items:[]},
     {id:'games',name:'Education Games',icon:'🎮',sub:'15 free trading games',badge:'FREE',title:'Education Games',desc:'Learn lot size, candle patterns, risk and discipline by playing. Free, no prizes, practice only.',cta:'Play Games →',type:'page',url:'games',hidden:false,img:'',items:[]}
-  ].forEach(function(a){
+  ].filter(function(a){ return !(a.id==='games' && (window.AGRW||{}).games_enabled===false); }).forEach(function(a){
     if(!list.some(function(p){return p.id===a.id;})){
       var ic2=list.findIndex(function(p){return p.id==='custom';});
       if(ic2>-1)list.splice(ic2,0,a);else list.push(a);

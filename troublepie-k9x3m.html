@@ -247,6 +247,7 @@ async function verifyAdminOTP(){
       <button class="sb-btn" onclick="nav('faq',this)"><span class="sb-icon">❓</span>FAQ</button>
       <button class="sb-btn" onclick="nav('newsed',this)"><span class="sb-icon">📰</span>News & Dossier</button>
       <button class="sb-btn" onclick="nav('vouchers',this)"><span class="sb-icon">🎟️</span>Vouchers</button>
+      <button class="sb-btn" onclick="nav('rewcfg',this)"><span class="sb-icon">⚙️</span>Rewards Settings</button>
 <button class="sb-btn" onclick="nav('feedback',this)"><span class="sb-icon">💡</span>Feedback</button>
       <button class="sb-btn" onclick="nav('dposts',this)"><span class="sb-icon">📅</span>Blog Posts</button>
 
@@ -661,6 +662,38 @@ async function verifyAdminOTP(){
     </div>
 
     <!-- BLOG PAGE -->
+    <div class="page" id="page-rewcfg">
+      <div class="ph"><div class="ph-tag">REWARDS</div><div class="ph-title"><span>Rewards Settings</span></div></div>
+      <p style="color:var(--t3);font-size:13px;margin-bottom:16px;">Control the spin wheel, referral, AG Credit, games and custom-tool starting prices from here. Save once and the whole site updates (pages may take up to a minute to refresh).</p>
+      <div class="card" style="padding:18px;margin-bottom:18px;">
+        <div style="font-weight:700;margin-bottom:8px;">🎡 Spin wheel prizes</div>
+        <div style="font-size:12px;color:var(--t3);margin-bottom:10px;">Percent off and how likely it is (weight). A higher weight means it comes more often. Use 0% for "Try again". Leave a row empty to remove it.</div>
+        <div id="rcPrizes"></div>
+        <label style="display:flex;gap:8px;align-items:center;margin:12px 0;font-size:14px;"><input type="checkbox" id="rcFree"> First spin is free for every new account</label>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">Extra spins for each purchase</label><input class="inp" id="rcSpp" type="number" min="0" max="10"></div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">Voucher validity (days)</label><input class="inp" id="rcVd" type="number" min="1" max="365"></div>
+      </div>
+      <div class="card" style="padding:18px;margin-bottom:18px;">
+        <div style="font-weight:700;margin-bottom:8px;">🤝 Referral and AG Credit</div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">Friend discount on first purchase (%)</label><input class="inp" id="rcFp" type="number" min="0" max="50"></div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">AG Credit for the referrer (% of the friend's paid amount)</label><input class="inp" id="rcRp" type="number" min="0" max="50"></div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">How many referrals can earn credit (per person)</label><input class="inp" id="rcMr" type="number" min="0" max="1000"></div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">AG Credit validity (days)</label><input class="inp" id="rcCd" type="number" min="1" max="730"></div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">Max part of one order that AG Credit can pay (%)</label><input class="inp" id="rcCc" type="number" min="0" max="100"></div>
+      </div>
+      <div class="card" style="padding:18px;margin-bottom:18px;">
+        <div style="font-weight:700;margin-bottom:8px;">🎮 Games</div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:14px;"><input type="checkbox" id="rcGames"> Show "Education Games" box on home and the Games page</label>
+      </div>
+      <div class="card" style="padding:18px;margin-bottom:18px;">
+        <div style="font-weight:700;margin-bottom:8px;">🛠️ Custom tool starting prices (Rs)</div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">TradingView indicator: Technical structure</label><input class="inp" id="rcP1" type="number" min="1"></div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">TradingView indicator: Trade structure</label><input class="inp" id="rcP2" type="number" min="1"></div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">MT5 algo: Technical structure</label><input class="inp" id="rcP3" type="number" min="1"></div>
+        <div class="field"><label style="font-size:12px;color:var(--t3);">MT5 algo: Trade structure</label><input class="inp" id="rcP4" type="number" min="1"></div>
+      </div>
+      <button class="btn-gold" onclick="rcSave()">Save settings</button>
+    </div>
     <div class="page" id="page-vouchers">
       <div class="ph"><div class="ph-tag">REWARDS</div><div class="ph-title"><span>Vouchers</span></div></div>
       <p style="color:var(--t3);font-size:13px;margin-bottom:16px;">Make discount codes. Customers type them at checkout. Spin-wheel winners get codes automatically (5 to 20% off, 45 days, one use).</p>
@@ -1066,6 +1099,25 @@ async function loadVouchers(){
       +(x.active?'<button class="btn-out" onclick="vcOff(\''+escH(x.code)+'\')">Turn off</button>':'')+'</div>').join(''):'<div style="color:var(--t3);">No vouchers yet.</div>';
   }catch(e){box.innerHTML='<div style="color:var(--t3);">Could not load.</div>';}
 }
+const RC_DEF={prizes:[[0,18],[5,34],[10,28],[15,13],[20,7]],free_spin:true,spins_per_purchase:1,voucher_days:45,friend_pct:10,ref_credit_pct:10,max_refs:10,credit_days:45,credit_cap_pct:50,games_enabled:true,prices:{tvTech:15000,tvTrade:10000,algoTech:25000,algoTrade:25000}};
+async function rcLoad(){
+  let c=RC_DEF;
+  try{ const r=await fetch(API+'/api/config/ag_rewards_cfg?cb='+Date.now(),{cache:'no-store'}); const d=await r.json(); if(d&&d.ok&&d.value) c=Object.assign({},RC_DEF,JSON.parse(d.value),{prices:Object.assign({},RC_DEF.prices,(JSON.parse(d.value).prices||{}))}); }catch(e){}
+  const pz=(c.prizes||[]).slice(0,8); while(pz.length<6) pz.push(['','']);
+  document.getElementById('rcPrizes').innerHTML=pz.map((p,i)=>'<div style="display:flex;gap:8px;margin-bottom:8px;"><input class="inp" id="rcPc'+i+'" type="number" min="0" max="50" placeholder="% off" value="'+(p[0]===''?'':Number(p[0]))+'"><input class="inp" id="rcPw'+i+'" type="number" min="0" max="1000" placeholder="weight" value="'+(p[1]===''?'':Number(p[1]))+'"></div>').join('');
+  const set=(i,v)=>{document.getElementById(i).value=v;};
+  document.getElementById('rcFree').checked=!!c.free_spin; document.getElementById('rcGames').checked=c.games_enabled!==false;
+  set('rcSpp',c.spins_per_purchase); set('rcVd',c.voucher_days); set('rcFp',c.friend_pct); set('rcRp',c.ref_credit_pct); set('rcMr',c.max_refs); set('rcCd',c.credit_days); set('rcCc',c.credit_cap_pct);
+  set('rcP1',c.prices.tvTech); set('rcP2',c.prices.tvTrade); set('rcP3',c.prices.algoTech); set('rcP4',c.prices.algoTrade);
+}
+async function rcSave(){
+  const n=i=>Number(document.getElementById(i).value);
+  const prizes=[]; document.querySelectorAll('#rcPrizes > div').forEach((row,i)=>{ const a=document.getElementById('rcPc'+i).value, b=document.getElementById('rcPw'+i).value; if(a!==''&&b!=='') prizes.push([Number(a),Number(b)]); });
+  if(!prizes.length||!prizes.some(p=>p[1]>0)){toast('Add at least one prize with weight above 0','err');return;}
+  const cfg={prizes,free_spin:document.getElementById('rcFree').checked,spins_per_purchase:n('rcSpp'),voucher_days:n('rcVd'),friend_pct:n('rcFp'),ref_credit_pct:n('rcRp'),max_refs:n('rcMr'),credit_days:n('rcCd'),credit_cap_pct:n('rcCc'),games_enabled:document.getElementById('rcGames').checked,prices:{tvTech:n('rcP1'),tvTrade:n('rcP2'),algoTech:n('rcP3'),algoTrade:n('rcP4')}};
+  const r=await adminFetch(API+'/api/config/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'ag_rewards_cfg',value:JSON.stringify(cfg)})}); const d=await r.json().catch(()=>({}));
+  if(d.ok){toast('Rewards settings saved');rcLoad();} else toast(d.error||'Could not save','err');
+}
 async function vcMake(){
   const g=i=>document.getElementById(i).value.trim();
   const body={code:g('vcCode'),pct:parseInt(g('vcPct')||'0'),max_uses:parseInt(g('vcUses')||'1'),days:parseInt(g('vcDays')||'30'),owner_email:g('vcOwner')};
@@ -1104,7 +1156,7 @@ function nav(id, btn){
   document.querySelectorAll('.sb-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
   if(btn) btn.classList.add('active');
-  const loaders={products:renderProds,indicators:renderInds,users:renderUsers,analytics:renderAnalytics,strategy:renderStrategy,hero:loadHero,ticker:loadTicker,contact:loadContact,toolcards:loadToolCards,about:loadAbout,faq:loadFaq,newsed:loadNews,uploads:loadUploads,export:()=>{},password:()=>{},bridge_lic:loadLicenses,pagecms:loadPageCMS,dposts:loadDposts,vouchers:loadVouchers,feedback:loadFeedback};
+  const loaders={products:renderProds,indicators:renderInds,users:renderUsers,analytics:renderAnalytics,strategy:renderStrategy,hero:loadHero,ticker:loadTicker,contact:loadContact,toolcards:loadToolCards,about:loadAbout,faq:loadFaq,newsed:loadNews,uploads:loadUploads,export:()=>{},password:()=>{},bridge_lic:loadLicenses,pagecms:loadPageCMS,dposts:loadDposts,vouchers:loadVouchers,rewcfg:rcLoad,feedback:loadFeedback};
   if(id==='pricing') prLoad();
   if(id==='creq') crLoad();
   if(loaders[id]) loaders[id]();

@@ -114,7 +114,7 @@
     _pre(_sr);
     if(u && u.email){ fetch('/api/rewards/my?email='+encodeURIComponent(u.email)).then(function(r){return r.json();}).then(function(j){ if(j&&j.ok&&j.pending_ref) _pre(j.pending_ref); }).catch(function(){}); }
     if(u && u.email && !isInt(u)){ fetch('/api/rewards/my?email='+encodeURIComponent(u.email)).then(function(r){return r.json();}).then(function(j){
-      if(j&&j.ok&&j.credit_paise>0){ var b=j.credit_paise/100; $('agcCT').textContent='Use my AG Credit (balance '+inr(b)+'). Up to 50% of the price can be paid with credit. No cash value.'; $('agcCR').hidden=false; }
+      if(j&&j.ok&&j.credit_paise>0){ var b=j.credit_paise/100; $('agcCT').textContent='Use my AG Credit (balance '+inr(b)+'). Up to '+((window.AGRW||{}).credit_cap_pct||50)+'% of the price can be paid with credit. No cash value.'; $('agcCR').hidden=false; }
     }).catch(function(){}); }
     $('agcErr').textContent=''; $('agcForm').hidden=false; $('agcOk').hidden=true; reset();
     $('agcOv').classList.add('on'); setTimeout(function(){$('agcN').focus();},50);

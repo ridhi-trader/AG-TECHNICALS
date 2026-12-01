@@ -54,6 +54,7 @@ input:focus{border-color:rgba(245,197,66,.5);}
 .back-step{font-size:12px;color:var(--t3);cursor:pointer;margin-bottom:16px;transition:color .2s;}
 .back-step:hover{color:var(--g5);}
 </style>
+<script src="/ag-rw.js"></script>
 </head>
 <body>
 <nav>
@@ -128,7 +129,7 @@ input:focus{border-color:rgba(245,197,66,.5);}
         <div id="refBox" style="display:none;margin:0 0 20px;padding:18px;border:1px solid var(--g4);border-radius:12px;background:#000;">
           <div style="font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;">Your Referral Code (same as your User ID)</div>
           <div id="refVal" style="font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:800;color:var(--g5);letter-spacing:3px;word-break:break-all;"></div>
-          <div id="refNote" style="font-size:13px;color:var(--t3);margin-top:8px;line-height:1.5;">Share it. Your friend gets 10% off their first purchase and you earn AG Credit. Your QR code is on the Rewards page.</div>
+          <div id="refNote" style="font-size:13px;color:var(--t3);margin-top:8px;line-height:1.5;">Share it. Your friend gets <span id="rfp">10</span>% off their first purchase and you earn AG Credit. Your QR code is on the Rewards page.</div>
         </div>
         <button class="btn" id="contBtn" style="display:none;margin-bottom:16px;" onclick="goNext()">Continue To Home →</button>
         <div style="width:100%;background:var(--border);border-radius:4px;height:3px;overflow:hidden;"><div id="progressBar" style="height:100%;background:var(--g5);width:0%;transition:width 2s linear;"></div></div>
@@ -226,9 +227,9 @@ function showSuccess(newUid){
   if(newUid){
     document.getElementById('succSub').textContent='Account created. Your User ID is below.';
     document.getElementById('uidVal').textContent=newUid;
-    document.getElementById('uidBox').style.display='block';
+    document.getElementById('uidBox').style.display='block'; var _rf=document.getElementById('rfp'); if(_rf) _rf.textContent=(window.AGRW||{}).friend_pct||10;
     if(window._agRefCode){ document.getElementById('refVal').textContent=window._agRefCode; document.getElementById('refBox').style.display='block';
-      if(window._agAppliedRef){ document.getElementById('refNote').textContent='Referral '+window._agAppliedRef+' added. You get 10% off your first purchase, applied automatically at checkout. Share your own code too: your friend gets 10% off and you earn AG Credit.'; } }
+      if(window._agAppliedRef){ document.getElementById('refNote').textContent='Referral '+window._agAppliedRef+' added. You get '+((window.AGRW||{}).friend_pct||10)+'% off your first purchase, applied automatically at checkout. Share your own code too: your friend gets '+((window.AGRW||{}).friend_pct||10)+'% off and you earn AG Credit.'; } }
     document.getElementById('contBtn').style.display='block';
     document.getElementById('progressBar').parentNode.style.display='none';
     return;

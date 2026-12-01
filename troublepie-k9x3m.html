@@ -921,7 +921,8 @@ async function verifyAdminOTP(){
     </div>
     <div class="field"><label class="label">📱 For Apps page: Price text</label><input class="inp" id="siPrice" placeholder="Rs 5,000 / month"></div>
     <div class="field"><label class="label">📱 For Apps page: Details page link</label><input class="inp" id="siLink" placeholder="/social-hub"></div>
-    <div class="field"><label class="label">📱 For Apps page: Points (separate with comma)</label><input class="inp" id="siFeat" placeholder="One post, many accounts, Schedule posts"></div>
+    <div class="field"><label class="label">📱 Apps: Points (separate with comma)  |  🎮 Games: your own quiz questions, one per line like this:  Question | Right answer | Wrong 1 | Wrong 2 | Wrong 3</label><textarea class="inp" id="siFeat" rows="5" placeholder="What does SL mean? | Stop Loss | Stock Limit | Sell Low | Swing Level"></textarea></div>
+    <div class="field"><label class="label">🎮 Games: Emoji icon</label><input class="inp" id="siIcon" placeholder="🧩"></div>
     <div class="field" style="display:none;"><label class="label">Video URL (embed / YouTube)</label><input class="inp" id="siVid" placeholder="https://..."></div>
     <div class="field" style="margin-top:8px;"><label class="label">Guide Section</label>
       <select class="inp" id="siSection" style="background:#0d0d0f;color:#fff;">
@@ -1420,21 +1421,21 @@ function openSiEd(pi,ji){
   document.getElementById('siFileUrl').value=it.fileUrl||'';
   document.getElementById('siFileStatus').textContent=it.fileName?'File: '+it.fileName:'';
   document.getElementById('siVid').value=it.videoUrl||'';
-  document.getElementById('siPrice').value=it.price||''; document.getElementById('siLink').value=it.link||''; document.getElementById('siFeat').value=it.feat||'';
+  document.getElementById('siPrice').value=it.price||''; document.getElementById('siLink').value=it.link||''; document.getElementById('siFeat').value=it.feat||''; document.getElementById('siIcon').value=it.icon||'';
   document.getElementById('siSection').value=it.section||'ea';
   document.getElementById('siP3').value=it.price3m||''; document.getElementById('siP6').value=it.price6m||''; document.getElementById('siP12').value=it.price12m||'';
   const prev=document.getElementById('siImgPrev'),thumb=document.getElementById('siImgThumb');
   if(it.img){thumb.src=it.img;prev.style.display='block';}else{prev.style.display='none';}
   document.getElementById('siOverlay').classList.add('open');
 }
-function clearSiForm(){ ['siName','siPid','siBadge','siDesc','siImgUrl','siFileUrl','siVid','siP3','siP6','siP12','siPrice','siLink','siFeat'].forEach(id=>document.getElementById(id).value=''); document.getElementById('siSection').value='ea'; document.getElementById('siFileStatus').textContent=''; document.getElementById('siImgPrev').style.display='none'; document.getElementById('siPid').value='EDU-'+Date.now().toString().slice(-4); }
+function clearSiForm(){ ['siName','siPid','siBadge','siDesc','siImgUrl','siFileUrl','siVid','siP3','siP6','siP12','siPrice','siLink','siFeat','siIcon'].forEach(id=>document.getElementById(id).value=''); document.getElementById('siSection').value='ea'; document.getElementById('siFileStatus').textContent=''; document.getElementById('siImgPrev').style.display='none'; document.getElementById('siPid').value='EDU-'+Date.now().toString().slice(-4); }
 function closeSiEd(){ document.getElementById('siOverlay').classList.remove('open'); }
 function saveSi(){
   const pi=parseInt(document.getElementById('siProdId').value);
   const ji=_editSiIdx;
   const it={name:document.getElementById('siName').value,pid:document.getElementById('siPid').value,badge:document.getElementById('siBadge').value,desc:document.getElementById('siDesc').value,img:document.getElementById('siImgUrl').value,fileUrl:document.getElementById('siFileUrl').value,fileName:document.getElementById('siFileStatus').textContent.replace('File: ','').replace('✓ ','').split(' ')[0]||'',videoUrl:document.getElementById('siVid').value,section:document.getElementById('siSection').value||'ea',hidden:false};
   [['siP3','price3m'],['siP6','price6m'],['siP12','price12m']].forEach(function(x){var v=parseFloat(document.getElementById(x[0]).value); if(v>0) it[x[1]]=v;});
-  it.price=document.getElementById('siPrice').value; it.link=document.getElementById('siLink').value; it.feat=document.getElementById('siFeat').value;
+  it.price=document.getElementById('siPrice').value; it.link=document.getElementById('siLink').value; it.feat=document.getElementById('siFeat').value; it.icon=document.getElementById('siIcon').value;
   if(!products[pi].items) products[pi].items=[];
   if(ji>=0) products[pi].items[ji]=it; else products[pi].items.push(it);
   save('ag_products',products); renderProds(); renderSidebarProducts(); closeSiEd(); toast('Sub-item saved');
@@ -2053,6 +2054,7 @@ async function ccEnsureWebdev(){
     if(j.ok){ localStorage.setItem('ag_products',JSON.stringify(list)); products=list; try{renderProds();renderSidebarProducts();}catch(e){} toast('Websites & Software box added to Products ✓'); }
   }catch(e){}
 }
+const GAMES_SEED=()=>[{"name": "Lot Size Sprint", "pid": "lot", "badge": "RISK", "desc": "Work out the right lot size before the timer runs out.", "icon": "📏", "hidden": false}, {"name": "Pattern Spotter", "pid": "pat", "badge": "CHART", "desc": "Name the candlestick pattern on the chart.", "icon": "🕯️", "hidden": false}, {"name": "Swing Spotter", "pid": "swing", "badge": "CHART", "desc": "Tap the highest high or the lowest low, fast.", "icon": "🎯", "hidden": false}, {"name": "Replay Trader", "pid": "rep", "badge": "CHART", "desc": "Practice with paper money on a random chart, one candle at a time.", "icon": "⏪", "hidden": false}, {"name": "Discipline Check", "pid": "disc", "badge": "MIND", "desc": "8 real-life situations. Do you keep your cool?", "icon": "🧘", "hidden": false}, {"name": "Risk-Reward Builder", "pid": "rr", "badge": "RISK", "desc": "Place the target to hit the exact reward ratio.", "icon": "⚖️", "hidden": false}, {"name": "Recovery Maths", "pid": "rec", "badge": "RISK", "desc": "You lost X%. How much must you gain to get back to zero?", "icon": "📉", "hidden": false}, {"name": "Candle Memory", "pid": "sim", "badge": "MIND", "desc": "Remember the candle sequence and repeat it.", "icon": "🔁", "hidden": false}, {"name": "Bull Run Tapper", "pid": "bull", "badge": "ARCADE", "desc": "Tap to keep the price in the green zone while bears push it down.", "icon": "🐂", "hidden": false}, {"name": "Jargon Scramble", "pid": "word", "badge": "LEARN", "desc": "Unscramble trading words with a clue.", "icon": "🔤", "hidden": false}, {"name": "Memory Match", "pid": "mem", "badge": "MIND", "desc": "Find all 8 pairs in the fewest moves.", "icon": "🃏", "hidden": false}, {"name": "Green Candle Tap", "pid": "tap", "badge": "ARCADE", "desc": "Tap green candles, avoid the red ones. 20 seconds.", "icon": "🟢", "hidden": false}, {"name": "2048", "pid": "g48", "badge": "ARCADE", "desc": "Slide and join equal tiles to reach 2048.", "icon": "🔢", "hidden": false}, {"name": "Snake", "pid": "snake", "badge": "ARCADE", "desc": "Eat the dots, do not hit the wall or yourself.", "icon": "🐍", "hidden": false}, {"name": "Daily Trading Quiz", "pid": "quiz", "badge": "LEARN", "desc": "One new trading question every day.", "icon": "🧩", "hidden": false}];
 function APPS_SEED(){ return [
   {name:'Social Hub',pid:'APP-0001',badge:'APP · MULTI-ACCOUNT POSTING',desc:'Write one post and publish it to many social accounts. AI writing help, scheduling and post history in one place.',price:'Rs 5,000 / month',link:'/social-hub',feat:'One post, many accounts, AI writing helper, Schedule posts, History of all posts',img:'',hidden:false},
   {name:'AG Tracker',pid:'APP-0002',badge:'APP · FIELD TRACKING',desc:'Android app for tracking field work. Location and camera are used only after the user allows them.',price:'Rs 5,000 / month',link:'/ag-tracker',feat:'Android app, Permission-based location, Simple for field staff',img:'',hidden:false}
@@ -2064,9 +2066,10 @@ async function ccEnsureAppsGames(){
     if(!list.length) return;
     const add=[
       {id:'apps',name:'Apps',icon:'📱',sub:'Social Hub & AG Tracker',badge:'APPS',title:'Apps',desc:'Our ready-to-use apps: Social Hub for multi-account posting and AG Tracker for field tracking.',cta:'View Apps →',type:'page',url:'apps',hidden:false,img:'',items:APPS_SEED()},
-      {id:'games',name:'Education Games',icon:'🎮',sub:'15 free trading games',badge:'FREE',title:'Education Games',desc:'Learn lot size, candle patterns, risk and discipline by playing. Free, no prizes, practice only.',cta:'Play Games →',type:'page',url:'games',hidden:false,img:'',items:[]}
+      {id:'games',name:'Education Games',icon:'🎮',sub:'15 free trading games',badge:'FREE',title:'Education Games',desc:'Learn lot size, candle patterns, risk and discipline by playing. Free, no prizes, practice only.',cta:'Play Games →',type:'page',url:'games',hidden:false,img:'',items:GAMES_SEED()}
     ].filter(a=>!list.some(p=>p.id===a.id));
     const ap=list.find(p=>p.id==='apps'); let fill=false; if(ap && (!Array.isArray(ap.items)||!ap.items.length)){ ap.items=APPS_SEED(); fill=true; }
+    const gp=list.find(p=>p.id==='games'); if(gp && (!Array.isArray(gp.items)||!gp.items.length)){ gp.items=GAMES_SEED(); fill=true; }
     if(!add.length && !fill) return;
     await ccServerBackup('products-before-apps-games',list);
     add.forEach(a=>{ const ic=list.findIndex(p=>/custom/i.test(String(p.name||p.id||''))); if(ic>-1) list.splice(ic,0,a); else list.push(a); });

@@ -388,8 +388,29 @@ a.more{color:var(--g5);}
   }
   function open(g){ if(cleanup){ cleanup(); cleanup=null; } curId=g.id; $('hub').style.display='none'; $('play').classList.add('on'); var root=head(g); window.scrollTo(0,0); g.start(root,g); }
   $('bk').onclick=function(){ if(cleanup){ cleanup(); cleanup=null; } $('play').classList.remove('on'); $('hub').style.display=''; renderHub(); };
-  var ALLG=GAMES.slice();
-  function gate(){ var off=(window.AGRW||{}).games_enabled===false; var go=(window.AGRW||{}).games_off||[]; GAMES.length=0; ALLG.forEach(function(g){ if(go.indexOf(g.id)<0) GAMES.push(g); }); if(off){ $('hub').innerHTML='<div class="box" style="grid-column:1/-1;text-align:center">Games are not available right now. Please check back soon.</div>'; $('flt').innerHTML=''; } else renderHub(); }
+  var BASE=GAMES.slice(), CK={chart:'Chart',risk:'Risk',mind:'Mind',arcade:'Arcade',learn:'Learn'}, ADM=null;
+  BASE.forEach(function(g){ g._t=g.t; g._d=g.desc; g._e=g.e; });
+  function customGame(it,idx){
+    var qs=String(it.feat||'').split('\n').map(function(l){ return l.split('|').map(function(x){return x.trim();}); }).filter(function(a){ return a.length>=3&&a[0]&&a[1]&&a[2]; });
+    if(!qs.length) return null;
+    return {id:'c'+(it.pid?String(it.pid).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10):idx),cat:CK[String(it.badge||'').toLowerCase()]||'Learn',e:it.icon||'🎲',t:it.name||'Quiz',unit:'pts',desc:it.desc||'A quick quiz.',how:'Pick the right answer. 10 points for each correct answer. Faster answers score more.',
+      start:function(root,g){ var order=shuffle(qs), i=0; runQuiz(root,g,Math.min(10,qs.length),function(){ var q=order[i++%order.length]; return {html:esc(q[0]),opts:q.slice(1,5).filter(Boolean).map(function(t,k){return {t:t,ok:k===0};}),explain:'Right answer: '+esc(q[1])+'.'}; },20); }};
+  }
+  function applyAdmin(){
+    var all=BASE.slice();
+    var gp=null; try{ gp=(ADM||[]).filter(function(p){return p.id==='games';})[0]; }catch(e){}
+    var items=(gp&&Array.isArray(gp.items))?gp.items:[];
+    var hide={}; 
+    items.forEach(function(it,ix){
+      var b=BASE.filter(function(g){return g.id===it.pid;})[0];
+      if(b){ b.t=it.name||b._t; b.desc=it.desc||b._d; b.e=it.icon||b._e; if(it.hidden) hide[b.id]=1; }
+      else if(!it.hidden && it.pid){ var c=customGame(it,ix); if(c) all.push(c); }
+    });
+    return all.filter(function(g){ return !hide[g.id]; });
+  }
+  var ALLG=BASE.slice();
+  try{ fetch('/api/config/ag_products?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){ if(j&&j.ok&&j.value){ ADM=JSON.parse(j.value); gate(); } }).catch(function(){}); }catch(e){}
+  function gate(){ ALLG=applyAdmin(); var off=(window.AGRW||{}).games_enabled===false; var go=(window.AGRW||{}).games_off||[]; GAMES.length=0; ALLG.forEach(function(g){ if(go.indexOf(g.id)<0) GAMES.push(g); }); if(off){ $('hub').innerHTML='<div class="box" style="grid-column:1/-1;text-align:center">Games are not available right now. Please check back soon.</div>'; $('flt').innerHTML=''; } else renderHub(); }
   window.agRwReady=gate; gate();
   window.__agGames=GAMES;
 })();

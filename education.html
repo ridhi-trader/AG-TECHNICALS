@@ -185,6 +185,19 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 4
   .course-btn{width:100%;text-align:center;}
   #ai-panel{width:calc(100vw - 40px);right:20px;}
 }
+
+/* medium cards + glowing background */
+body{background:radial-gradient(900px 520px at 10% 6%,rgba(245,197,66,.13),transparent 60%),radial-gradient(800px 560px at 92% 28%,rgba(139,92,246,.15),transparent 60%),radial-gradient(760px 520px at 28% 96%,rgba(56,189,248,.10),transparent 60%),#000;background-attachment:fixed;}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(245,197,66,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(245,197,66,.045) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 50% 35%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 35%,#000 20%,transparent 75%);}
+.courses-section{position:relative;z-index:1;max-width:1040px;}
+#mainCourseList{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px;}
+.course-card{border:1px solid rgba(245,197,66,.28);box-shadow:0 0 26px rgba(245,197,66,.10),0 6px 26px rgba(0,0,0,.55);background:#0b0a12;}
+.course-card:hover{box-shadow:0 0 38px rgba(245,197,66,.28),0 16px 44px rgba(0,0,0,.7);border-color:rgba(245,197,66,.6);}
+.cc-cover{height:auto;aspect-ratio:400/210;}
+.cc-info{padding:16px 18px 18px;}
+.cc-title{font-size:16px;}
+.cc-btn{padding:9px 16px;font-size:12.5px;}
+@media(max-width:640px){.cc-cover{height:auto;} #mainCourseList{grid-template-columns:1fr;}}
 </style>
 
 <style>

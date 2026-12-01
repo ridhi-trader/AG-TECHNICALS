@@ -990,6 +990,7 @@ function mergeProducts(src){
       if(ic2>-1)list.splice(ic2,0,a);else list.push(a);
     }
   });
+  if((window.AGRW||{}).games_enabled===false) list=list.filter(function(p){return p.id!=='games';});
   return list;
 }
 function renderProducts(products){

@@ -2043,7 +2043,23 @@ async function ccEnsureWebdev(){
     if(j.ok){ localStorage.setItem('ag_products',JSON.stringify(list)); products=list; try{renderProds();renderSidebarProducts();}catch(e){} toast('Websites & Software box added to Products ✓'); }
   }catch(e){}
 }
-(function(){ let n=0; const t=setInterval(()=>{ n++; if(sessionStorage.getItem('ag_auth')==='1'){ clearInterval(t); setTimeout(ccEnsureWebdev,1500); } else if(n>600) clearInterval(t); },1000); })();
+async function ccEnsureAppsGames(){
+  try{
+    const list=await loadFromDB('ag_products',null);
+    if(!Array.isArray(list)||!list.length) return;
+    const add=[
+      {id:'apps',name:'Apps',icon:'📱',sub:'Social Hub & AG Tracker',badge:'APPS',title:'Apps',desc:'Our ready-to-use apps: Social Hub for multi-account posting and AG Tracker for field tracking.',cta:'View Apps →',type:'page',url:'apps',hidden:false,img:'',items:[]},
+      {id:'games',name:'Education Games',icon:'🎮',sub:'15 free trading games',badge:'FREE',title:'Education Games',desc:'Learn lot size, candle patterns, risk and discipline by playing. Free, no prizes, practice only.',cta:'Play Games →',type:'page',url:'games',hidden:false,img:'',items:[]}
+    ].filter(a=>!list.some(p=>p.id===a.id));
+    if(!add.length) return;
+    await ccServerBackup('products-before-apps-games',list);
+    add.forEach(a=>{ const ic=list.findIndex(p=>/custom/i.test(String(p.name||p.id||''))); if(ic>-1) list.splice(ic,0,a); else list.push(a); });
+    const r=await adminFetch('/api/config/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'ag_products',value:JSON.stringify(list)})});
+    const j=await r.json().catch(()=>({}));
+    if(j.ok){ localStorage.setItem('ag_products',JSON.stringify(list)); products=list; try{renderProds();renderSidebarProducts();}catch(e){} toast('Apps & Education Games added to Products ✓'); }
+  }catch(e){}
+}
+(function(){ let n=0; const t=setInterval(()=>{ n++; if(sessionStorage.getItem('ag_auth')==='1'){ clearInterval(t); setTimeout(ccEnsureWebdev,1500); setTimeout(ccEnsureAppsGames,4000); } else if(n>600) clearInterval(t); },1000); })();
 
 /* ══════════════ PRICING & ORDERS ══════════════ */
 let _pr=[];

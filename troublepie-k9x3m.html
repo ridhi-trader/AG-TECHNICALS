@@ -1160,7 +1160,7 @@ function nav(id, btn){
   document.querySelectorAll('.sb-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
   if(btn) btn.classList.add('active');
-  const loaders={products:renderProds,indicators:renderInds,users:renderUsers,analytics:renderAnalytics,strategy:renderStrategy,hero:loadHero,ticker:loadTicker,contact:loadContact,toolcards:loadToolCards,about:loadAbout,faq:loadFaq,newsed:loadNews,uploads:loadUploads,export:()=>{},password:()=>{},bridge_lic:loadLicenses,pagecms:loadPageCMS,dposts:loadDposts,vouchers:loadVouchers,rewcfg:rcLoad,feedback:loadFeedback};
+  const loaders={products:()=>{renderProds();ccEnsureAppsGames();},indicators:renderInds,users:renderUsers,analytics:renderAnalytics,strategy:renderStrategy,hero:loadHero,ticker:loadTicker,contact:loadContact,toolcards:loadToolCards,about:loadAbout,faq:loadFaq,newsed:loadNews,uploads:loadUploads,export:()=>{},password:()=>{},bridge_lic:loadLicenses,pagecms:loadPageCMS,dposts:loadDposts,vouchers:loadVouchers,rewcfg:rcLoad,feedback:loadFeedback};
   if(id==='pricing') prLoad();
   if(id==='creq') crLoad();
   if(loaders[id]) loaders[id]();
@@ -2045,8 +2045,9 @@ async function ccEnsureWebdev(){
 }
 async function ccEnsureAppsGames(){
   try{
-    const list=await loadFromDB('ag_products',null);
-    if(!Array.isArray(list)||!list.length) return;
+    let list=await loadFromDB('ag_products',null);
+    if(!Array.isArray(list)||!list.length) list=Array.isArray(products)?products.slice():[];
+    if(!list.length) return;
     const add=[
       {id:'apps',name:'Apps',icon:'📱',sub:'Social Hub & AG Tracker',badge:'APPS',title:'Apps',desc:'Our ready-to-use apps: Social Hub for multi-account posting and AG Tracker for field tracking.',cta:'View Apps →',type:'page',url:'apps',hidden:false,img:'',items:[]},
       {id:'games',name:'Education Games',icon:'🎮',sub:'15 free trading games',badge:'FREE',title:'Education Games',desc:'Learn lot size, candle patterns, risk and discipline by playing. Free, no prizes, practice only.',cta:'Play Games →',type:'page',url:'games',hidden:false,img:'',items:[]}

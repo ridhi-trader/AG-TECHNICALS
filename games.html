@@ -386,8 +386,10 @@ a.more{color:var(--g5);}
     $('hub').innerHTML=html;
     Array.prototype.forEach.call($('hub').children,function(c){ c.onclick=function(){ var id=c.getAttribute('data-id'); open(GAMES.filter(function(g){return g.id===id;})[0]); }; });
   }
-  function open(g){ if(cleanup){ cleanup(); cleanup=null; } curId=g.id; $('hub').style.display='none'; $('play').classList.add('on'); var root=head(g); window.scrollTo(0,0); g.start(root,g); }
-  $('bk').onclick=function(){ if(cleanup){ cleanup(); cleanup=null; } $('play').classList.remove('on'); $('hub').style.display=''; renderHub(); };
+  function open(g){ try{ if(!(history.state&&history.state.ag_game)) history.pushState({ag_game:g.id},''); else history.replaceState({ag_game:g.id},''); }catch(e){} if(cleanup){ cleanup(); cleanup=null; } curId=g.id; $('hub').style.display='none'; $('play').classList.add('on'); var root=head(g); window.scrollTo(0,0); g.start(root,g); }
+  function closeGame(){ if(cleanup){ cleanup(); cleanup=null; } $('play').classList.remove('on'); $('hub').style.display=''; renderHub(); window.scrollTo(0,0); }
+  $('bk').onclick=function(){ if(history.state&&history.state.ag_game){ history.back(); } else closeGame(); };
+  window.addEventListener('popstate',function(){ if($('play').classList.contains('on')) closeGame(); });
   var BASE=GAMES.slice(), CK={chart:'Chart',risk:'Risk',mind:'Mind',arcade:'Arcade',learn:'Learn'}, ADM=null;
   BASE.forEach(function(g){ g._t=g.t; g._d=g.desc; g._e=g.e; });
   function customGame(it,idx){

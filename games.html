@@ -388,7 +388,8 @@ a.more{color:var(--g5);}
   }
   function open(g){ if(cleanup){ cleanup(); cleanup=null; } curId=g.id; $('hub').style.display='none'; $('play').classList.add('on'); var root=head(g); window.scrollTo(0,0); g.start(root,g); }
   $('bk').onclick=function(){ if(cleanup){ cleanup(); cleanup=null; } $('play').classList.remove('on'); $('hub').style.display=''; renderHub(); };
-  function gate(){ var off=(window.AGRW||{}).games_enabled===false; if(off){ $('hub').innerHTML='<div class="box" style="grid-column:1/-1;text-align:center">Games are not available right now. Please check back soon.</div>'; $('flt').innerHTML=''; } else renderHub(); }
+  var ALLG=GAMES.slice();
+  function gate(){ var off=(window.AGRW||{}).games_enabled===false; var go=(window.AGRW||{}).games_off||[]; GAMES.length=0; ALLG.forEach(function(g){ if(go.indexOf(g.id)<0) GAMES.push(g); }); if(off){ $('hub').innerHTML='<div class="box" style="grid-column:1/-1;text-align:center">Games are not available right now. Please check back soon.</div>'; $('flt').innerHTML=''; } else renderHub(); }
   window.agRwReady=gate; gate();
   window.__agGames=GAMES;
 })();

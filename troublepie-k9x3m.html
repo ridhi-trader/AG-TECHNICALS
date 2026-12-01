@@ -684,6 +684,8 @@ async function verifyAdminOTP(){
       <div class="card" style="padding:18px;margin-bottom:18px;">
         <div style="font-weight:700;margin-bottom:8px;">🎮 Games</div>
         <label style="display:flex;gap:8px;align-items:center;font-size:14px;"><input type="checkbox" id="rcGames"> Show "Education Games" box on home and the Games page</label>
+        <div style="font-size:12px;color:var(--t3);margin:12px 0 6px;">Tick a game to keep it visible. Untick to hide it.</div>
+        <div id="rcGameList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;"></div>
       </div>
       <div class="card" style="padding:18px;margin-bottom:18px;">
         <div style="font-weight:700;margin-bottom:8px;">🛠️ Custom tool starting prices (Rs)</div>
@@ -1107,6 +1109,8 @@ async function rcLoad(){
   document.getElementById('rcPrizes').innerHTML=pz.map((p,i)=>'<div style="display:flex;gap:8px;margin-bottom:8px;"><input class="inp" id="rcPc'+i+'" type="number" min="0" max="50" placeholder="% off" value="'+(p[0]===''?'':Number(p[0]))+'"><input class="inp" id="rcPw'+i+'" type="number" min="0" max="1000" placeholder="weight" value="'+(p[1]===''?'':Number(p[1]))+'"></div>').join('');
   const set=(i,v)=>{document.getElementById(i).value=v;};
   document.getElementById('rcFree').checked=!!c.free_spin; document.getElementById('rcGames').checked=c.games_enabled!==false;
+  const GL=[['lot','Lot Size Sprint'],['pat','Pattern Spotter'],['swing','Swing Spotter'],['rep','Replay Trader'],['disc','Discipline Check'],['rr','Risk-Reward Builder'],['rec','Recovery Maths'],['sim','Candle Memory'],['bull','Bull Run Tapper'],['word','Jargon Scramble'],['mem','Memory Match'],['tap','Green Candle Tap'],['g48','2048'],['snake','Snake'],['quiz','Daily Trading Quiz']];
+  const off=c.games_off||[]; document.getElementById('rcGameList').innerHTML=GL.map(g=>'<label style="display:flex;gap:6px;align-items:center;font-size:13px;"><input type="checkbox" class="rcG" value="'+g[0]+'"'+(off.indexOf(g[0])<0?' checked':'')+'> '+g[1]+'</label>').join('');
   set('rcSpp',c.spins_per_purchase); set('rcVd',c.voucher_days); set('rcFp',c.friend_pct); set('rcRp',c.ref_credit_pct); set('rcMr',c.max_refs); set('rcCd',c.credit_days); set('rcCc',c.credit_cap_pct);
   set('rcP1',c.prices.tvTech); set('rcP2',c.prices.tvTrade); set('rcP3',c.prices.algoTech); set('rcP4',c.prices.algoTrade);
 }
@@ -1114,7 +1118,7 @@ async function rcSave(){
   const n=i=>Number(document.getElementById(i).value);
   const prizes=[]; document.querySelectorAll('#rcPrizes > div').forEach((row,i)=>{ const a=document.getElementById('rcPc'+i).value, b=document.getElementById('rcPw'+i).value; if(a!==''&&b!=='') prizes.push([Number(a),Number(b)]); });
   if(!prizes.length||!prizes.some(p=>p[1]>0)){toast('Add at least one prize with weight above 0','err');return;}
-  const cfg={prizes,free_spin:document.getElementById('rcFree').checked,spins_per_purchase:n('rcSpp'),voucher_days:n('rcVd'),friend_pct:n('rcFp'),ref_credit_pct:n('rcRp'),max_refs:n('rcMr'),credit_days:n('rcCd'),credit_cap_pct:n('rcCc'),games_enabled:document.getElementById('rcGames').checked,prices:{tvTech:n('rcP1'),tvTrade:n('rcP2'),algoTech:n('rcP3'),algoTrade:n('rcP4')}};
+  const cfg={prizes,free_spin:document.getElementById('rcFree').checked,spins_per_purchase:n('rcSpp'),voucher_days:n('rcVd'),friend_pct:n('rcFp'),ref_credit_pct:n('rcRp'),max_refs:n('rcMr'),credit_days:n('rcCd'),credit_cap_pct:n('rcCc'),games_enabled:document.getElementById('rcGames').checked,games_off:Array.from(document.querySelectorAll('.rcG')).filter(x=>!x.checked).map(x=>x.value),prices:{tvTech:n('rcP1'),tvTrade:n('rcP2'),algoTech:n('rcP3'),algoTrade:n('rcP4')}};
   const r=await adminFetch(API+'/api/config/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'ag_rewards_cfg',value:JSON.stringify(cfg)})}); const d=await r.json().catch(()=>({}));
   if(d.ok){toast('Rewards settings saved');rcLoad();} else toast(d.error||'Could not save','err');
 }

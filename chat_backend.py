@@ -1652,6 +1652,9 @@ def _rw_clean(raw):
     num("max_refs", 0, 1000); num("credit_days", 1, 730); num("credit_cap_pct", 0, 100)
     for k in ("free_spin", "games_enabled"):
         if k in raw: c[k] = bool(raw[k])
+    go = raw.get("games_off")
+    if isinstance(go, list):
+        c["games_off"] = [str(x)[:12] for x in go[:40] if str(x).isalnum() and str(x).islower() or str(x).isdigit()]
     pz = raw.get("prizes")
     if isinstance(pz, list):
         out = []

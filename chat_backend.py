@@ -1158,7 +1158,7 @@ async def edu_file(name: str, t: str = ""):
 class SignupReq(BaseModel):
     username: str
     password: str
-    email: str = ""   # no longer used; kept so old pages do not break
+    email: str = ""   # optional real email: a verify code is sent after signup (see /api/me/email)
     ref: str = ""     # referral code of the person who invited this user (optional)
 
 class OtpReq(BaseModel):
@@ -1274,7 +1274,20 @@ async def signup(req: SignupReq, request: Request):
                             pending = rc
                 except Exception as ex:
                     print("signup referral setup failed:", ex)
-                return JSONResponse({"ok": True, "user": _user_json(row, row['products'] or ""), "ref_code": my_code, "applied_ref": pending})
+                email_sent = False
+                try:
+                    addr = (req.email or "").strip().lower()[:120]
+                    if addr and _re_pay.fullmatch(r"[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}", addr):
+                        await _ensure_mailv(conn)
+                        if not await conn.fetchrow("SELECT 1 FROM ag_users WHERE LOWER(contact_email)=$1 AND contact_verified=TRUE", addr):
+                            otp = gen_otp()
+                            await conn.execute("DELETE FROM ag_otps WHERE purpose=$1", f"mail{row['id']}")
+                            await conn.execute("INSERT INTO ag_otps (email,otp,purpose,expires_at) VALUES ($1,$2,$3,$4)", addr, otp, f"mail{row['id']}", datetime.utcnow() + timedelta(minutes=10))
+                            await asyncio.get_event_loop().run_in_executor(None, send_email, addr, "AG Technicals — Verify Your Email", otp_email_html(otp, 'signup'))
+                            email_sent = True
+                except Exception as ex:
+                    print("signup email code failed:", ex)
+                return JSONResponse({"ok": True, "user": _user_json(row, row['products'] or ""), "ref_code": my_code, "applied_ref": pending, "email_sent": email_sent})
         return JSONResponse({"ok": False, "error": "Could not create account. Please try again."})
     except HTTPException:
         raise
@@ -2031,7 +2044,8 @@ async def me_email(request: Request):
     async with pool.acquire() as conn:
         await _ensure_mailv(conn)
         r = await conn.fetchrow("SELECT contact_email, contact_verified FROM ag_users WHERE id=$1", uid)
-    return {"ok": True, "email": (r["contact_email"] if r else "") or "", "verified": bool(r and r["contact_verified"])}
+        pend = await conn.fetchval("SELECT email FROM ag_otps WHERE purpose=$1 AND used=FALSE AND expires_at > NOW() ORDER BY id DESC LIMIT 1", f"mail{uid}")
+    return {"ok": True, "email": (r["contact_email"] if r else "") or "", "verified": bool(r and r["contact_verified"]), "pending": pend or ""}
 
 @app.post("/api/me/email/start")
 async def me_email_start(req: MailStartReq, request: Request):

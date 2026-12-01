@@ -226,6 +226,7 @@ function emCall(path,body){ return fetch('/api/me/email'+path,{method:'POST',hea
 function fillEm(){
   const el = document.getElementById('emPanel'); if(!el) return;
   if(!emS){ emGet(); return; }
+  if(emS.ok && !emS.verified && emS.pending && !emAddr){ emAddr = emS.pending; emStep = 1; }
   if(!emS.ok){ el.innerHTML=''; return; }
   if(emS.verified){ el.innerHTML = '<div class="section-title">✉️ Your Email</div><div class="stats"><div class="stat"><div class="stat-val" style="color:var(--green);font-size:15px;">✓ Verified</div><div class="stat-label">'+hx(emS.email)+'</div></div></div>'; return; }
   const inp = 'padding:11px;border-radius:10px;border:1px solid #2a2736;background:#0d0d0f;color:#fff;';

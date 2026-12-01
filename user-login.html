@@ -86,6 +86,7 @@ input:focus{border-color:rgba(245,197,66,.5);}
       <div id="signupForm" style="display:none;">
         <div class="field"><label>Username</label><input type="text" id="signupUser" placeholder="agtrades" autocomplete="username"></div>
         <div class="field"><label>Password</label><input type="password" id="signupPass" placeholder="Min 6 characters" autocomplete="new-password"></div>
+        <div class="field"><label>Email (optional)</label><input type="email" id="signupEmail" placeholder="you@example.com" autocomplete="email"><div style="font-size:11px;color:var(--t3);margin-top:4px;">We send a code to verify it. Used only to remind you before a voucher or credit ends.</div></div>
         <div class="field"><label>Referral code (optional)</label><input type="text" id="signupRef" placeholder="Friend's User ID (AGU-...)" autocomplete="off" autocapitalize="characters" maxlength="24" style="text-transform:uppercase"></div>
         <div class="msg err" id="signupErr"></div>
         <button class="btn" onclick="doSignup()">Create Account →</button>
@@ -131,6 +132,7 @@ input:focus{border-color:rgba(245,197,66,.5);}
           <div id="refVal" style="font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:800;color:var(--g5);letter-spacing:3px;word-break:break-all;"></div>
           <div id="refNote" style="font-size:13px;color:var(--t3);margin-top:8px;line-height:1.5;">Share it. Your friend gets <span id="rfp">10</span>% off their first purchase and you earn AG Credit. Your QR code is on the Rewards page.</div>
         </div>
+        <div id="emSent" style="display:none;margin:0 0 16px;padding:14px;border:1px solid var(--g4);border-radius:12px;font-size:13px;color:var(--t3);line-height:1.5;">We sent a 6-digit code to your email. Enter it on your dashboard to verify. Check spam too. It is valid for 10 minutes.</div>
         <button class="btn" id="contBtn" style="display:none;margin-bottom:16px;" onclick="goNext()">Continue To Home →</button>
         <div style="width:100%;background:var(--border);border-radius:4px;height:3px;overflow:hidden;"><div id="progressBar" style="height:100%;background:var(--g5);width:0%;transition:width 2s linear;"></div></div>
       </div>
@@ -181,9 +183,9 @@ async function doSignup(){
   if(pass.length<6){setErr('signupErr','Password min 6 characters');return;}
   setErr('signupErr','Creating account...');
   try{
-    const r=await fetch(API+'/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password:pass,ref:(document.getElementById('signupRef').value||'').trim()})});
+    const r=await fetch(API+'/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password:pass,email:(document.getElementById('signupEmail').value||'').trim(),ref:(document.getElementById('signupRef').value||'').trim()})});
     const d=await r.json();
-    if(d.ok){ localStorage.setItem('ag_user',JSON.stringify({...d.user, loginTime: Date.now()})); try{localStorage.removeItem('ag_ref');}catch(e){} window._agRefCode=d.ref_code||''; window._agAppliedRef=d.applied_ref||''; showSuccess(d.user.uid); }
+    if(d.ok){ localStorage.setItem('ag_user',JSON.stringify({...d.user, loginTime: Date.now()})); try{localStorage.removeItem('ag_ref');}catch(e){} window._agRefCode=d.ref_code||''; window._agAppliedRef=d.applied_ref||''; window._agEmailSent=!!d.email_sent; showSuccess(d.user.uid); }
     else setErr('signupErr', d.error||'Signup failed');
   }catch(e){setErr('signupErr','Network error. Try again.');}
 }
@@ -220,7 +222,7 @@ async function doReset(){
   }catch(e){setErr('forgotOtpErr','Network error');}
 }
 
-function goNext(){ localStorage.removeItem('ag_redirect_after_login'); window.location.href='/'; }
+function goNext(){ localStorage.removeItem('ag_redirect_after_login'); window.location.href=window._agEmailSent?'/user-dashboard':'/'; }
 try{ var _r=localStorage.getItem('ag_ref'); if(_r){ var _el=document.getElementById('signupRef'); if(_el) _el.value=_r; } }catch(e){}
 function showSuccess(newUid){
   showStep('successStep');
@@ -231,6 +233,7 @@ function showSuccess(newUid){
     if(window._agRefCode){ document.getElementById('refVal').textContent=window._agRefCode; document.getElementById('refBox').style.display='block';
       if(window._agAppliedRef){ document.getElementById('refNote').textContent='Referral '+window._agAppliedRef+' added. You get '+((window.AGRW||{}).friend_pct||10)+'% off your first purchase, applied automatically at checkout. Share your own code too: your friend gets '+((window.AGRW||{}).friend_pct||10)+'% off and you earn AG Credit.'; } }
     document.getElementById('contBtn').style.display='block';
+    if(window._agEmailSent){ document.getElementById('contBtn').textContent='Enter email code →'; var _en=document.getElementById('emSent'); if(_en) _en.style.display='block'; }
     document.getElementById('progressBar').parentNode.style.display='none';
     return;
   }

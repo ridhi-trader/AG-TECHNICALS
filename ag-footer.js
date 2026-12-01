@@ -9,6 +9,16 @@
  * pages and products get the footer automatically. The guard below makes double loading harmless.
  */
 (function () {
+  /* Anonymous visit count (no name, no IP). Skipped for admin pages and when the browser says Do Not Track. */
+  try {
+    if (!window.__agVisitSent && !/troublepie|\/admin/i.test(location.pathname) && navigator.doNotTrack !== '1') {
+      window.__agVisitSent = true;
+      var vid = '';
+      try { vid = localStorage.getItem('ag_vid') || ''; if (!vid) { vid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ag_vid', vid); } } catch (e) {}
+      fetch('/api/visit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ p: location.pathname, r: document.referrer || '', v: vid }) }).catch(function () {});
+    }
+  } catch (e) {}
   if (window.__agFooterLoaded) return;
   window.__agFooterLoaded = true;
 
@@ -104,6 +114,7 @@
     { name: 'Instagram', url: 'https://instagram.com/ag_technicals' },
     { name: 'X (Twitter)', url: 'https://x.com/Agtechnicals23' },
     { name: 'Threads', url: 'https://www.threads.com/@ag_technicals' },
+    { name: 'Threads', url: 'https://www.threads.com/@ag_technicals' },
     { name: 'Facebook', url: 'https://www.facebook.com/share/18dJqQsGwa/' }
   ];
   function contactUrl(name) {
@@ -132,6 +143,7 @@
     { label: 'Telegram',         href: contactUrl('Telegram'), ext: true },
     { label: 'Instagram',        href: contactUrl('Instagram'), ext: true },
     { label: 'X (Twitter)',      href: contactUrl('X (Twitter)'), ext: true },
+    { label: 'Threads',          href: contactUrl('Threads'), ext: true },
     { label: 'Threads',          href: contactUrl('Threads'), ext: true },
     { label: 'Facebook',         href: contactUrl('Facebook'), ext: true }
   ].filter(function (l) { return l.href; });

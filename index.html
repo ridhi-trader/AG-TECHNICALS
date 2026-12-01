@@ -768,6 +768,7 @@ const D = {
     {icon:'📸',name:'Instagram', sub:'@ag_technicals', url:'https://instagram.com/ag_technicals'},
     {icon:'𝕏',name:'X (Twitter)', sub:'@Agtechnicals23', url:'https://x.com/Agtechnicals23'},
     {icon:'🧵',name:'Threads', sub:'@ag_technicals', url:'https://www.threads.com/@ag_technicals'},
+    {icon:'🧵',name:'Threads', sub:'@ag_technicals', url:'https://www.threads.com/@ag_technicals'},
     {icon:'📘',name:'Facebook', sub:'AG Technicals', url:'https://www.facebook.com/share/18dJqQsGwa/'},
   ],
   about: {
@@ -1074,6 +1075,7 @@ document.getElementById('faq-list').innerHTML = faqItems.filter(f=>!f.hidden).ma
 /* ── CONTACT ── */
 var _contactList = contact.filter(c=>!c.hidden);
 if(!_contactList.some(c=>/(^x$|twitter|x \()/i.test(c.name||''))) _contactList.push({icon:'𝕏',name:'X (Twitter)',sub:'@Agtechnicals23',url:'https://x.com/Agtechnicals23'});
+if(!_contactList.some(c=>/threads/i.test(c.name||''))) _contactList.push({icon:'🧵',name:'Threads',sub:'@ag_technicals',url:'https://www.threads.com/@ag_technicals'});
 if(!_contactList.some(c=>/threads/i.test(c.name||''))) _contactList.push({icon:'🧵',name:'Threads',sub:'@ag_technicals',url:'https://www.threads.com/@ag_technicals'});
 if(!_contactList.some(c=>/facebook/i.test(c.name||''))) _contactList.push({icon:'📘',name:'Facebook',sub:'AG Technicals',url:'https://www.facebook.com/share/18dJqQsGwa/'});
 document.getElementById('contactGrid').innerHTML = _contactList.map(c=>`

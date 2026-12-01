@@ -1997,6 +1997,82 @@ async def admin_users(request: Request):
         rows = await conn.fetch("SELECT id,username,email,products,created_at,verified,uid FROM ag_users ORDER BY created_at DESC")
         return JSONResponse({"ok": True, "users": [{"id":r['id'],"username":r['username'],"uid":r['uid'] or "","email":r['email'],"products":r['products'],"joined":str(r['created_at'])[:10],"verified":r['verified']} for r in rows]})
 
+# ── VISITOR STATS: anonymous page views (no IP, no name). A random id from the browser is hashed. ──
+_visits_ready = False
+async def _ensure_visits(conn):
+    global _visits_ready
+    if _visits_ready: return
+    await conn.execute("""
+        CREATE TABLE IF NOT EXISTS ag_visits (
+            id BIGSERIAL PRIMARY KEY,
+            ts TIMESTAMP DEFAULT NOW(),
+            vid TEXT DEFAULT '',
+            path TEXT DEFAULT '',
+            ref TEXT DEFAULT '',
+            dev TEXT DEFAULT ''
+        )""")
+    await conn.execute("CREATE INDEX IF NOT EXISTS ag_visits_ts ON ag_visits(ts)")
+    _visits_ready = True
+
+class VisitReq(BaseModel):
+    p: str = "/"
+    r: str = ""
+    v: str = ""
+
+@app.post("/api/visit")
+async def visit_log(req: VisitReq, request: Request):
+    ua = (request.headers.get("user-agent") or "").lower()
+    if any(b in ua for b in ("bot", "spider", "crawl", "slurp", "preview", "headless", "curl", "python", "monitor")):
+        return {"ok": True}
+    rate_limit(request, "visit", 200, 3600)
+    path = (req.p or "/").split("?")[0].split("#")[0][:80]
+    if not path.startswith("/") or "troublepie" in path or path.startswith("/admin"): return {"ok": True}
+    ref = ""
+    try:
+        from urllib.parse import urlparse as _up
+        ref = (_up(req.r or "").hostname or "")[:60].lower().replace("www.", "")
+    except Exception: ref = ""
+    if ref.endswith("agtechnicals.com"): ref = ""
+    dev = "mobile" if any(m in ua for m in ("mobile", "android", "iphone")) else "desktop"
+    vid = hashlib.sha256(("agv|" + (req.v or "")[:40]).encode()).hexdigest()[:16] if req.v else ""
+    pool = await get_db()
+    if not pool: return {"ok": False}
+    async with pool.acquire() as conn:
+        await _ensure_visits(conn)
+        await conn.execute("INSERT INTO ag_visits(vid,path,ref,dev) VALUES($1,$2,$3,$4)", vid, path, ref, dev)
+        if secrets.randbelow(200) == 0:
+            await conn.execute("DELETE FROM ag_visits WHERE ts < NOW() - INTERVAL '180 days'")
+    return {"ok": True}
+
+@app.get("/api/admin/visits")
+async def admin_visits(request: Request, days: int = 30):
+    verify_admin_token(request)
+    days = max(1, min(int(days), 180))
+    pool = await get_db()
+    if not pool: return JSONResponse({"ok": False})
+    async with pool.acquire() as conn:
+        await _ensure_visits(conn)
+        # day boundaries use India time so "today" matches what the owner sees
+        base = "ts + INTERVAL '5 hours 30 minutes'"
+        tot = await conn.fetchrow(
+            f"SELECT COUNT(*) AS v, COUNT(DISTINCT NULLIF(vid,'')) AS u FROM ag_visits WHERE ts >= NOW() - ($1 || ' days')::interval", str(days))
+        today = await conn.fetchrow(
+            f"SELECT COUNT(*) AS v, COUNT(DISTINCT NULLIF(vid,'')) AS u FROM ag_visits WHERE ({base})::date = (NOW() + INTERVAL '5 hours 30 minutes')::date")
+        daily = await conn.fetch(
+            f"SELECT ({base})::date AS d, COUNT(*) AS v, COUNT(DISTINCT NULLIF(vid,'')) AS u FROM ag_visits WHERE ts >= NOW() - ($1 || ' days')::interval GROUP BY d ORDER BY d", str(days))
+        pages = await conn.fetch(
+            "SELECT path, COUNT(*) AS v, COUNT(DISTINCT NULLIF(vid,'')) AS u FROM ag_visits WHERE ts >= NOW() - ($1 || ' days')::interval GROUP BY path ORDER BY v DESC LIMIT 15", str(days))
+        refs = await conn.fetch(
+            "SELECT ref, COUNT(*) AS v FROM ag_visits WHERE ts >= NOW() - ($1 || ' days')::interval AND ref <> '' GROUP BY ref ORDER BY v DESC LIMIT 10", str(days))
+        devs = await conn.fetch(
+            "SELECT dev, COUNT(*) AS v FROM ag_visits WHERE ts >= NOW() - ($1 || ' days')::interval GROUP BY dev", str(days))
+    return {"ok": True, "days": days,
+            "total": {"views": tot["v"], "visitors": tot["u"]}, "today": {"views": today["v"], "visitors": today["u"]},
+            "daily": [{"d": r["d"].isoformat(), "v": r["v"], "u": r["u"]} for r in daily],
+            "pages": [{"path": r["path"], "v": r["v"], "u": r["u"]} for r in pages],
+            "refs": [{"ref": r["ref"], "v": r["v"]} for r in refs],
+            "devs": {r["dev"]: r["v"] for r in devs}}
+
 # ── FEEDBACK & IDEAS: users write ideas; an applied idea can be rewarded with a discount voucher ──
 _feedback_ready = False
 async def _ensure_feedback(conn):

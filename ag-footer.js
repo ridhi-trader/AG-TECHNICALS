@@ -101,6 +101,8 @@
   var CONTACT_DEFAULT = [
     { name: 'WhatsApp', url: 'https://wa.me/917357032456' },
     { name: 'Telegram', url: 'https://t.me/AG_Technical_fx' },
+    { name: 'Instagram', url: 'https://instagram.com/ag_technicals' },
+    { name: 'X (Twitter)', url: 'https://x.com/Agtechnicals23' },
     { name: 'Facebook', url: 'https://www.facebook.com/share/18dJqQsGwa/' }
   ];
   function contactUrl(name) {
@@ -127,6 +129,8 @@
     { label: 'Support',          href: 'mailto:' + SUPPORT_EMAIL, id: 'ag-footer-support' },
     { label: 'WhatsApp',         href: contactUrl('WhatsApp'), ext: true },
     { label: 'Telegram',         href: contactUrl('Telegram'), ext: true },
+    { label: 'Instagram',        href: contactUrl('Instagram'), ext: true },
+    { label: 'X (Twitter)',      href: contactUrl('X (Twitter)'), ext: true },
     { label: 'Facebook',         href: contactUrl('Facebook'), ext: true }
   ].filter(function (l) { return l.href; });
 

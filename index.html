@@ -765,7 +765,8 @@ const D = {
   contact: [
     {icon:'✈️',name:'Telegram', sub:'@AG_Technical_fx', url:'https://t.me/AG_Technical_fx'},
     {icon:'💬',name:'WhatsApp', sub:'Message us directly', url:'https://wa.me/917357032456?text=Hi+AG+Technicals!+I+want+to+know+more.'},
-    {icon:'📸',name:'Instagram', sub:'@AG_Technical_fx', url:'https://instagram.com/AG_Technical_fx'},
+    {icon:'📸',name:'Instagram', sub:'@ag_technicals', url:'https://instagram.com/ag_technicals'},
+    {icon:'𝕏',name:'X (Twitter)', sub:'@Agtechnicals23', url:'https://x.com/Agtechnicals23'},
     {icon:'📘',name:'Facebook', sub:'AG Technicals', url:'https://www.facebook.com/share/18dJqQsGwa/'},
   ],
   about: {
@@ -1071,6 +1072,7 @@ document.getElementById('faq-list').innerHTML = faqItems.filter(f=>!f.hidden).ma
 
 /* ── CONTACT ── */
 var _contactList = contact.filter(c=>!c.hidden);
+if(!_contactList.some(c=>/(^x$|twitter|x \()/i.test(c.name||''))) _contactList.push({icon:'𝕏',name:'X (Twitter)',sub:'@Agtechnicals23',url:'https://x.com/Agtechnicals23'});
 if(!_contactList.some(c=>/facebook/i.test(c.name||''))) _contactList.push({icon:'📘',name:'Facebook',sub:'AG Technicals',url:'https://www.facebook.com/share/18dJqQsGwa/'});
 document.getElementById('contactGrid').innerHTML = _contactList.map(c=>`
   <a href="${c.url}" target="_blank" style="text-decoration:none;">

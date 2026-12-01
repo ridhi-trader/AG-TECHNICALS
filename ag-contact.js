@@ -4,7 +4,8 @@
   var DEFAULT = [
     {name:'WhatsApp', icon:'💬', url:'https://wa.me/917357032456', handle:'+91 73570 32456'},
     {name:'Telegram', icon:'✈️', url:'https://t.me/AG_Technical_fx', handle:'@AG_Technical_fx'},
-    {name:'Instagram', icon:'📸', url:'https://instagram.com/AG_Technical_fx', handle:'@AG_Technical_fx'},
+    {name:'Instagram', icon:'📸', url:'https://instagram.com/ag_technicals', handle:'@ag_technicals'},
+    {name:'X (Twitter)', icon:'𝕏', url:'https://x.com/Agtechnicals23', handle:'@Agtechnicals23'},
     {name:'Facebook', icon:'📘', url:'https://www.facebook.com/share/18dJqQsGwa/', handle:'AG Technicals'}
   ];
 

@@ -919,6 +919,9 @@ async function verifyAdminOTP(){
       <div class="file-status" id="siFileStatus"></div>
       <input class="inp" id="siFileUrl" placeholder="File URL (auto-filled after upload)" style="font-size:11px;margin-top:4px;">
     </div>
+    <div class="field"><label class="label">📱 For Apps page: Price text</label><input class="inp" id="siPrice" placeholder="Rs 5,000 / month"></div>
+    <div class="field"><label class="label">📱 For Apps page: Details page link</label><input class="inp" id="siLink" placeholder="/social-hub"></div>
+    <div class="field"><label class="label">📱 For Apps page: Points (separate with comma)</label><input class="inp" id="siFeat" placeholder="One post, many accounts, Schedule posts"></div>
     <div class="field" style="display:none;"><label class="label">Video URL (embed / YouTube)</label><input class="inp" id="siVid" placeholder="https://..."></div>
     <div class="field" style="margin-top:8px;"><label class="label">Guide Section</label>
       <select class="inp" id="siSection" style="background:#0d0d0f;color:#fff;">
@@ -1412,19 +1415,21 @@ function openSiEd(pi,ji){
   document.getElementById('siFileUrl').value=it.fileUrl||'';
   document.getElementById('siFileStatus').textContent=it.fileName?'File: '+it.fileName:'';
   document.getElementById('siVid').value=it.videoUrl||'';
+  document.getElementById('siPrice').value=it.price||''; document.getElementById('siLink').value=it.link||''; document.getElementById('siFeat').value=it.feat||'';
   document.getElementById('siSection').value=it.section||'ea';
   document.getElementById('siP3').value=it.price3m||''; document.getElementById('siP6').value=it.price6m||''; document.getElementById('siP12').value=it.price12m||'';
   const prev=document.getElementById('siImgPrev'),thumb=document.getElementById('siImgThumb');
   if(it.img){thumb.src=it.img;prev.style.display='block';}else{prev.style.display='none';}
   document.getElementById('siOverlay').classList.add('open');
 }
-function clearSiForm(){ ['siName','siPid','siBadge','siDesc','siImgUrl','siFileUrl','siVid','siP3','siP6','siP12'].forEach(id=>document.getElementById(id).value=''); document.getElementById('siSection').value='ea'; document.getElementById('siFileStatus').textContent=''; document.getElementById('siImgPrev').style.display='none'; document.getElementById('siPid').value='EDU-'+Date.now().toString().slice(-4); }
+function clearSiForm(){ ['siName','siPid','siBadge','siDesc','siImgUrl','siFileUrl','siVid','siP3','siP6','siP12','siPrice','siLink','siFeat'].forEach(id=>document.getElementById(id).value=''); document.getElementById('siSection').value='ea'; document.getElementById('siFileStatus').textContent=''; document.getElementById('siImgPrev').style.display='none'; document.getElementById('siPid').value='EDU-'+Date.now().toString().slice(-4); }
 function closeSiEd(){ document.getElementById('siOverlay').classList.remove('open'); }
 function saveSi(){
   const pi=parseInt(document.getElementById('siProdId').value);
   const ji=_editSiIdx;
   const it={name:document.getElementById('siName').value,pid:document.getElementById('siPid').value,badge:document.getElementById('siBadge').value,desc:document.getElementById('siDesc').value,img:document.getElementById('siImgUrl').value,fileUrl:document.getElementById('siFileUrl').value,fileName:document.getElementById('siFileStatus').textContent.replace('File: ','').replace('✓ ','').split(' ')[0]||'',videoUrl:document.getElementById('siVid').value,section:document.getElementById('siSection').value||'ea',hidden:false};
   [['siP3','price3m'],['siP6','price6m'],['siP12','price12m']].forEach(function(x){var v=parseFloat(document.getElementById(x[0]).value); if(v>0) it[x[1]]=v;});
+  it.price=document.getElementById('siPrice').value; it.link=document.getElementById('siLink').value; it.feat=document.getElementById('siFeat').value;
   if(!products[pi].items) products[pi].items=[];
   if(ji>=0) products[pi].items[ji]=it; else products[pi].items.push(it);
   save('ag_products',products); renderProds(); renderSidebarProducts(); closeSiEd(); toast('Sub-item saved');
@@ -2043,16 +2048,21 @@ async function ccEnsureWebdev(){
     if(j.ok){ localStorage.setItem('ag_products',JSON.stringify(list)); products=list; try{renderProds();renderSidebarProducts();}catch(e){} toast('Websites & Software box added to Products ✓'); }
   }catch(e){}
 }
+function APPS_SEED(){ return [
+  {name:'Social Hub',pid:'APP-0001',badge:'APP · MULTI-ACCOUNT POSTING',desc:'Write one post and publish it to many social accounts. AI writing help, scheduling and post history in one place.',price:'Rs 5,000 / month',link:'/social-hub',feat:'One post, many accounts, AI writing helper, Schedule posts, History of all posts',img:'',hidden:false},
+  {name:'AG Tracker',pid:'APP-0002',badge:'APP · FIELD TRACKING',desc:'Android app for tracking field work. Location and camera are used only after the user allows them.',price:'Rs 5,000 / month',link:'/ag-tracker',feat:'Android app, Permission-based location, Simple for field staff',img:'',hidden:false}
+]; }
 async function ccEnsureAppsGames(){
   try{
     let list=await loadFromDB('ag_products',null);
     if(!Array.isArray(list)||!list.length) list=Array.isArray(products)?products.slice():[];
     if(!list.length) return;
     const add=[
-      {id:'apps',name:'Apps',icon:'📱',sub:'Social Hub & AG Tracker',badge:'APPS',title:'Apps',desc:'Our ready-to-use apps: Social Hub for multi-account posting and AG Tracker for field tracking.',cta:'View Apps →',type:'page',url:'apps',hidden:false,img:'',items:[]},
+      {id:'apps',name:'Apps',icon:'📱',sub:'Social Hub & AG Tracker',badge:'APPS',title:'Apps',desc:'Our ready-to-use apps: Social Hub for multi-account posting and AG Tracker for field tracking.',cta:'View Apps →',type:'page',url:'apps',hidden:false,img:'',items:APPS_SEED()},
       {id:'games',name:'Education Games',icon:'🎮',sub:'15 free trading games',badge:'FREE',title:'Education Games',desc:'Learn lot size, candle patterns, risk and discipline by playing. Free, no prizes, practice only.',cta:'Play Games →',type:'page',url:'games',hidden:false,img:'',items:[]}
     ].filter(a=>!list.some(p=>p.id===a.id));
-    if(!add.length) return;
+    const ap=list.find(p=>p.id==='apps'); let fill=false; if(ap && (!Array.isArray(ap.items)||!ap.items.length)){ ap.items=APPS_SEED(); fill=true; }
+    if(!add.length && !fill) return;
     await ccServerBackup('products-before-apps-games',list);
     add.forEach(a=>{ const ic=list.findIndex(p=>/custom/i.test(String(p.name||p.id||''))); if(ic>-1) list.splice(ic,0,a); else list.push(a); });
     const r=await adminFetch('/api/config/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:'ag_products',value:JSON.stringify(list)})});

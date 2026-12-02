@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pay Directly — AG Technicals</title>
+<meta name="description" content="Pay AG Technicals directly for an agreed software, tool, education or custom-build service. Secure payment with Razorpay.">
+<link rel="canonical" href="https://www.agtechnicals.com/pay">
+<meta property="og:title" content="Pay Directly — AG Technicals">
+<meta property="og:description" content="Pay AG Technicals directly for an agreed software, tool, education or custom-build service.">
+<meta property="og:url" content="https://www.agtechnicals.com/pay">
+<meta property="og:image" content="https://www.agtechnicals.com/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#000;color:#f2ead3;font-family:'Inter',sans-serif;min-height:100vh;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 48px;border-bottom:1px solid #2a2310;background:rgba(10,8,2,.95);backdrop-filter:blur(12px);position:sticky;top:0;z-index:100;}
+.back{color:#c9b97a;font-size:13px;text-decoration:none;}.back:hover{color:#f5c542;}
+.wrap{max-width:560px;margin:0 auto;padding:56px 20px 80px;}
+.badge{font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#f5c542;margin-bottom:12px;}
+h1{font-family:'Space Grotesk',sans-serif;font-size:36px;font-weight:800;color:#fff;letter-spacing:-1px;margin-bottom:10px;}
+.sub{font-size:14px;color:#b9ae86;line-height:1.7;margin-bottom:26px;}
+.card{background:#0d0b04;border:1px solid #2a2310;border-top:3px solid #c9960c;border-radius:16px;padding:24px;}
+label{display:block;font-size:12px;color:#b9ae86;margin:14px 0 6px;font-weight:600;letter-spacing:.3px;}
+input,textarea{width:100%;padding:13px 14px;border-radius:10px;border:1px solid #2f2812;background:#000;color:#fff;font-size:15px;font-family:inherit;}
+input:focus,textarea:focus{outline:none;border-color:#c9960c;}
+.amt{display:flex;align-items:center;gap:8px;}.amt b{font-size:22px;color:#f5c542;}
+.hint{font-size:11.5px;color:#8f855f;margin-top:5px;line-height:1.5;}
+.chk{display:flex;gap:9px;align-items:flex-start;margin-top:16px;font-size:12.5px;color:#b9ae86;line-height:1.6;}
+.chk input{width:auto;margin-top:3px;}.chk a{color:#f5c542;}
+button.pay{width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;background:linear-gradient(135deg,#f5c542,#c9960c);color:#1a1400;font-weight:800;font-size:16px;cursor:pointer;font-family:'Space Grotesk',sans-serif;}
+button.pay:disabled{opacity:.6;cursor:wait;}
+.err{color:#f87171;font-size:13px;margin-top:12px;min-height:18px;line-height:1.5;}
+.ok{display:none;text-align:center;padding:10px 0;}.ok h2{font-family:'Space Grotesk',sans-serif;color:#2ecc71;margin-bottom:10px;}.ok p{font-size:14px;color:#c9c09b;line-height:1.7;}
+.note{margin-top:22px;font-size:12px;color:#7f7650;line-height:1.7;text-align:center;}
+@media(max-width:600px){nav{padding:14px 20px;}h1{font-size:28px;}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="/" style="text-decoration:none;"><img src="logo.png" alt="AG Technicals" style="height:44px;width:auto;"></a>
+  <a href="/" class="back">← Back To Site</a>
+</nav>
+<div class="wrap">
+  <div class="badge">Direct Payment</div>
+  <h1>Pay AG Technicals</h1>
+  <p class="sub">Use this page to pay for something we agreed on with you: a personal build, a custom tool, a service or an invoice. You do not need an account. For items from the website, use the Buy button on that item instead.</p>
+  <div class="card" id="form">
+    <label for="pN">Your name</label><input id="pN" autocomplete="name" maxlength="80">
+    <label for="pP">WhatsApp number</label><input id="pP" type="tel" autocomplete="tel" placeholder="+91 98765 43210" maxlength="16">
+    <label for="pE" id="pEL">Email (your receipt comes here)</label><input id="pE" type="email" autocomplete="email" placeholder="you@example.com" maxlength="120">
+    <div class="hint" id="pEH"></div>
+    <label for="pA">Amount to pay</label>
+    <div class="amt"><b>₹</b><input id="pA" type="number" inputmode="numeric" min="100" max="100000" step="1" placeholder="e.g. 5000"></div>
+    <div class="hint">Enter the exact amount we agreed. Between ₹100 and ₹1,00,000.</div>
+    <label for="pT">What is this payment for?</label><input id="pT" maxlength="80" placeholder="e.g. Custom indicator, invoice #12">
+    <div class="chk"><input type="checkbox" id="pC"><span>I agree to the <a href="terms" target="_blank">Terms</a> and the <a href="refund-policy" target="_blank">Refund Policy</a>. This payment is only for AG Technicals software, tools, education or services. It is not an investment and not for tips or signals.</span></div>
+    <button class="pay" id="pGo">Pay now</button>
+    <div class="err" id="pErr"></div>
+  </div>
+  <div class="card ok" id="ok"><h2>Payment received</h2><p id="okMsg"></p><p style="margin-top:14px;"><a href="/" style="color:#f5c542;">Back to home</a></p></div>
+  <div class="note">🔒 Payments are processed securely by Razorpay (UPI, cards, net banking). We never see your card or UPI details.</div>
+</div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i);};
+  var u=null; try{ u=JSON.parse(localStorage.getItem('ag_user')||'null'); }catch(e){}
+  var internal=!!(u && /@users\.agt\.invalid$/i.test(u.email||''));
+  if(u){ if(u.username && !$('pN').value) $('pN').value=u.username; $('pEH').textContent='Logged in as '+(u.username||u.email)+'. This payment is saved with your account.'; if(internal){ $('pEL').textContent='Email for the receipt (optional)'; } else { $('pE').value=u.email||''; $('pE').readOnly=true; } }
+  var EM=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  function reset(){ $('pGo').disabled=false; $('pGo').textContent='Pay now'; }
+  function loadRzp(cb){ if(window.Razorpay) return cb(); var s=document.createElement('script'); s.src='https://checkout.razorpay.com/v1/checkout.js'; s.onload=cb; s.onerror=function(){ $('pErr').textContent='Could not load the payment window. Check your connection and try again.'; reset(); }; document.head.appendChild(s); }
+  $('pGo').onclick=function(){
+    var n=$('pN').value.trim(), p=$('pP').value.trim(), e=$('pE').value.trim(), a=parseInt($('pA').value,10), t=$('pT').value.trim();
+    var acct=internal?u.email:e, contact=internal?e:'';
+    if(n.length<2) return $('pErr').textContent='Please enter your name.';
+    if(p.replace(/\D/g,'').length<10) return $('pErr').textContent='Please enter your WhatsApp number.';
+    if(internal ? (e && !EM.test(e)) : !EM.test(e)) return $('pErr').textContent='Please enter a valid email.';
+    if(!(a>=100 && a<=100000)) return $('pErr').textContent='Amount must be between ₹100 and ₹1,00,000.';
+    if(t.length<3) return $('pErr').textContent='Please write what this payment is for.';
+    if(!$('pC').checked) return $('pErr').textContent='Please accept the Terms and Refund Policy.';
+    $('pErr').textContent=''; $('pGo').disabled=true; $('pGo').textContent='Starting payment…';
+    fetch('/api/pay/direct',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,email:acct,phone:p,amount:a,note:t,contact_email:contact})})
+    .then(function(r){return r.json();}).then(function(j){
+      if(!j.ok){ $('pErr').textContent=j.error||'Could not start payment.'; reset(); return; }
+      loadRzp(function(){
+        var rz=new Razorpay({key:j.key_id,amount:j.amount,currency:j.currency,order_id:j.order_id,name:'AG Technicals',description:j.name,prefill:{name:n,email:e,contact:p},theme:{color:'#c9960c'},modal:{ondismiss:reset},
+          handler:function(res){
+            $('pGo').textContent='Confirming…';
+            fetch('/api/pay/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(res)}).then(function(r){return r.json();}).then(function(v){
+              if(v.ok){ $('okMsg').textContent='Thank you. We received your payment'+(e?' and a receipt is on its way to '+e:'')+'. We will contact you shortly on WhatsApp.'; $('form').style.display='none'; $('ok').style.display='block'; }
+              else $('pErr').textContent=v.error||'We could not confirm the payment. If money was deducted, write to support@agtechnicals.com with payment ID: '+res.razorpay_payment_id;
+              reset();
+            }).catch(function(){ $('pErr').textContent='Network issue while confirming. If money was deducted, write to support@agtechnicals.com with payment ID: '+res.razorpay_payment_id; reset(); });
+          }});
+        rz.on('payment.failed',function(){ $('pErr').textContent='Payment failed. You were not charged. Please try again.'; reset(); });
+        rz.open();
+      });
+    }).catch(function(){ $('pErr').textContent='Network error. Please try again.'; reset(); });
+  };
+})();
+</script>
+<script src="ag-footer.js?v=11"></script>
+</body>
+</html>

@@ -2677,6 +2677,54 @@ async def pay_create_order(req: PayOrderReq, request: Request):
     return JSONResponse({"ok": True, "order_id": rj["id"], "amount": amount, "credit_paise": credit, "currency": "INR",
                          "key_id": _rzp_id(), "name": item["name"] + (f" ({item['code']})" if item.get("code") else "")})
 
+class PayDirectReq(BaseModel):
+    name: str
+    email: str                 # account email when logged in, otherwise the email for the receipt
+    amount: int                # rupees
+    phone: str = ""
+    note: str = ""             # what the payment is for (invoice or order reference)
+    contact_email: str = ""
+
+@app.post("/api/pay/direct")
+async def pay_direct(req: PayDirectReq, request: Request):
+    """Pay any agreed amount without picking a catalog item (for example a personal build we agreed on)."""
+    rate_limit(request, "direct", 10, 600)
+    if not _pay_enabled():
+        return JSONResponse({"ok": False, "error": "Online payments are not enabled yet. Please contact us on WhatsApp or Telegram."})
+    name = req.name.strip()[:80]; email = req.email.strip().lower()[:120]; phone = _re_pay.sub(r"[^0-9+]", "", req.phone)[:15]
+    note = _re_pay.sub(r"[^A-Za-z0-9 ._,#/&()+\-]", "", (req.note or "")).strip()[:80]
+    if len(name) < 2: return JSONResponse({"ok": False, "error": "Please enter your name."})
+    if not _re_pay.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email): return JSONResponse({"ok": False, "error": "Please enter a valid email."})
+    contact = (req.contact_email or "").strip().lower()[:120]
+    if contact and not _re_pay.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", contact): return JSONResponse({"ok": False, "error": "Please enter a valid email for the receipt."})
+    if _is_int_email(contact): contact = ""
+    if len(phone) < 10: return JSONResponse({"ok": False, "error": "Please enter your WhatsApp number so we can reach you."})
+    if len(note) < 3: return JSONResponse({"ok": False, "error": "Please write what this payment is for."})
+    if req.amount < 100 or req.amount > 100000:
+        return JSONResponse({"ok": False, "error": "Amount must be between Rs 100 and Rs 1,00,000."})
+    amount = int(req.amount) * 100
+    pool = await get_db()
+    if not pool: return JSONResponse({"ok": False, "error": "Service busy. Please try again."})
+    pname = ("Direct payment: " + note)[:90]
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            r = await client.post("https://api.razorpay.com/v1/orders", auth=(_rzp_id(), _rzp_secret()),
+                json={"amount": amount, "currency": "INR", "receipt": "dir_" + uuid.uuid4().hex[:12],
+                      "notes": {"product_key": "direct", "product": pname, "email": email}})
+        rj = r.json()
+    except Exception as e:
+        print(f"Razorpay direct order error: {e}")
+        return JSONResponse({"ok": False, "error": "Could not start payment. Please try again."})
+    if r.status_code != 200 or not rj.get("id"):
+        print(f"Razorpay direct order error {r.status_code}: {str(rj)[:200]}")
+        return JSONResponse({"ok": False, "error": "Could not start payment. Please try again."})
+    async with pool.acquire() as conn:
+        await _ensure_rewards(conn)
+        await conn.execute(
+            "INSERT INTO ag_orders (order_id,product_key,product_name,amount_paise,name,email,phone,product_code,voucher,contact_email,credit_paise) VALUES ($1,'direct',$2,$3,$4,$5,$6,'','',$7,0)",
+            rj["id"], pname, amount, name, email, phone, contact)
+    return JSONResponse({"ok": True, "order_id": rj["id"], "amount": amount, "credit_paise": 0, "currency": "INR", "key_id": _rzp_id(), "name": pname})
+
 import asyncio
 import calendar as _cal
 
@@ -2733,7 +2781,7 @@ async def _pay_mark_paid(order_id: str, payment_id: str):
             except Exception as ex:
                 print("credit use failed:", ex)
         # grant access if a user with this email exists (keys with a comma cannot live in the comma-separated list)
-        if user and "," not in (row["product_key"] or ""):
+        if user and "," not in (row["product_key"] or "") and row["product_key"] != "direct":
             cur = [p.strip() for p in (user["products"] or "").split(",") if p.strip()]
             if row["product_key"] not in cur:
                 cur.append(row["product_key"])

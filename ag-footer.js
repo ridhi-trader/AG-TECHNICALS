@@ -137,6 +137,7 @@
     { label: 'Pricing',          href: 'pricing' },
     { label: 'Web & Software',   href: 'web-development' },
     { label: 'Trader Tools',     href: 'trader-tools' },
+    { label: 'Pay Directly',     href: 'pay' },
     { label: 'Refund Policy',    href: 'refund-policy' },
     { label: 'Support',          href: 'mailto:' + SUPPORT_EMAIL, id: 'ag-footer-support' },
     { label: 'WhatsApp',         href: contactUrl('WhatsApp'), ext: true },

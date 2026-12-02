@@ -2149,6 +2149,138 @@ async def admin_ping(text):
     except Exception:
         pass
 
+# ── PRIVATE FILES: admin sends a file to ONE member. Only that member can download (token), stamped with their ID. ──
+_uf_ready = False
+PRIV_DIR = _os.path.join(_os.path.dirname(UPLOAD_DIR), "private_files")
+_TXT_EXT = {"pine","txt","mq5","mq4","mqh","py","js","csv","json","md","set","cs","cpp","c","h","ini","html","css","sql"}
+async def _ensure_uf(conn):
+    global _uf_ready
+    if _uf_ready: return
+    await conn.execute("""CREATE TABLE IF NOT EXISTS ag_user_files (
+        id SERIAL PRIMARY KEY, user_id INT NOT NULL, name TEXT NOT NULL, stored TEXT NOT NULL,
+        size BIGINT DEFAULT 0, note TEXT DEFAULT '', max_dl INT DEFAULT 5, dl INT DEFAULT 0,
+        revoked BOOLEAN DEFAULT FALSE, created TIMESTAMP DEFAULT NOW(), last_dl TIMESTAMP)""")
+    await conn.execute("""CREATE TABLE IF NOT EXISTS ag_file_log (
+        id BIGSERIAL PRIMARY KEY, file_id INT, user_id INT, ts TIMESTAMP DEFAULT NOW(), ip TEXT DEFAULT '')""")
+    await conn.execute("CREATE INDEX IF NOT EXISTS ag_user_files_u ON ag_user_files(user_id)")
+    _uf_ready = True
+
+@app.post("/api/admin/userfiles/send")
+async def uf_send(request: Request, file: UploadFile = File(...), user: str = Form(...),
+                  note: str = Form(default=""), max_dl: int = Form(default=5)):
+    verify_admin_token(request)
+    user = (user or "").strip()
+    pool = await get_db()
+    if not pool: return JSONResponse({"ok": False, "error": "DB down"})
+    async with pool.acquire() as conn:
+        await _ensure_uf(conn)
+        u = None
+        if user.isdigit():
+            u = await conn.fetchrow("SELECT id,username,uid FROM ag_users WHERE id=$1", int(user))
+        if not u:
+            u = await conn.fetchrow("SELECT id,username,uid FROM ag_users WHERE LOWER(username)=LOWER($1) OR uid=$1", user)
+        if not u: return JSONResponse({"ok": False, "error": "User not found"})
+        _os.makedirs(PRIV_DIR, exist_ok=True)
+        orig = (file.filename or "file")
+        safe = _re_pay.sub(r"[^A-Za-z0-9._-]", "_", orig.replace("..", ""))[:80] or "file"
+        stored = f"{uuid.uuid4().hex[:12]}_{safe}"
+        path = _os.path.join(PRIV_DIR, stored)
+        with open(path, "wb") as f:
+            while True:
+                chunk = await file.read(4 * 1024 * 1024)
+                if not chunk: break
+                f.write(chunk)
+        size = _os.path.getsize(path)
+        row = await conn.fetchrow(
+            "INSERT INTO ag_user_files(user_id,name,stored,size,note,max_dl) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",
+            u["id"], safe, stored, size, (note or "")[:300], max(1, min(int(max_dl), 100)))
+    return {"ok": True, "id": row["id"], "user": u["username"], "size": size}
+
+@app.get("/api/admin/userfiles")
+async def uf_list_admin(request: Request):
+    verify_admin_token(request)
+    pool = await get_db()
+    if not pool: return JSONResponse({"ok": False})
+    async with pool.acquire() as conn:
+        await _ensure_uf(conn)
+        rows = await conn.fetch("""SELECT f.id,f.name,f.size,f.note,f.max_dl,f.dl,f.revoked,f.created,f.last_dl,u.id AS uid_n,u.username,u.uid
+            FROM ag_user_files f LEFT JOIN ag_users u ON u.id=f.user_id ORDER BY f.id DESC LIMIT 300""")
+    return {"ok": True, "files": [{"id": r["id"], "name": r["name"], "size": r["size"], "note": r["note"], "max_dl": r["max_dl"],
+        "dl": r["dl"], "revoked": r["revoked"], "sent": str(r["created"])[:16], "last": str(r["last_dl"] or "")[:16],
+        "user_id": r["uid_n"], "username": r["username"] or "?", "uid": r["uid"] or ""} for r in rows]}
+
+class UfAct(BaseModel):
+    id: int
+    action: str  # revoke | restore | delete | more
+
+@app.post("/api/admin/userfiles/act")
+async def uf_act(req: UfAct, request: Request):
+    verify_admin_token(request)
+    pool = await get_db()
+    async with pool.acquire() as conn:
+        await _ensure_uf(conn)
+        r = await conn.fetchrow("SELECT stored FROM ag_user_files WHERE id=$1", req.id)
+        if not r: return {"ok": False, "error": "not found"}
+        if req.action == "revoke": await conn.execute("UPDATE ag_user_files SET revoked=TRUE WHERE id=$1", req.id)
+        elif req.action == "restore": await conn.execute("UPDATE ag_user_files SET revoked=FALSE WHERE id=$1", req.id)
+        elif req.action == "more": await conn.execute("UPDATE ag_user_files SET max_dl=max_dl+3 WHERE id=$1", req.id)
+        elif req.action == "delete":
+            await conn.execute("DELETE FROM ag_user_files WHERE id=$1", req.id)
+            try: _os.remove(_os.path.join(PRIV_DIR, _os.path.basename(r["stored"])))
+            except Exception: pass
+        else: return {"ok": False, "error": "bad action"}
+    return {"ok": True}
+
+@app.get("/api/me/files")
+async def uf_mine(request: Request):
+    uid = _tok_uid(request)
+    pool = await get_db()
+    if not pool: return {"ok": True, "files": []}
+    async with pool.acquire() as conn:
+        await _ensure_uf(conn)
+        rows = await conn.fetch("SELECT id,name,size,note,max_dl,dl,revoked,created FROM ag_user_files WHERE user_id=$1 AND revoked=FALSE ORDER BY id DESC", uid)
+    return {"ok": True, "files": [{"id": r["id"], "name": r["name"], "size": r["size"], "note": r["note"],
+        "left": max(0, r["max_dl"] - r["dl"]), "sent": str(r["created"])[:10]} for r in rows]}
+
+@app.get("/api/me/files/{fid}")
+async def uf_download(fid: int, request: Request):
+    uid = _tok_uid(request)
+    rate_limit(request, "ufdl", 20, 3600)
+    pool = await get_db()
+    async with pool.acquire() as conn:
+        await _ensure_uf(conn)
+        u = await conn.fetchrow("SELECT username,uid FROM ag_users WHERE id=$1", uid)
+        r = await conn.fetchrow("SELECT * FROM ag_user_files WHERE id=$1 AND user_id=$2 AND revoked=FALSE", fid, uid)
+        if not r or not u: return JSONResponse({"error": "Not found"}, status_code=404)
+        if r["dl"] >= r["max_dl"]: return JSONResponse({"error": "Download limit reached. Contact support."}, status_code=403)
+        path = _os.path.join(PRIV_DIR, _os.path.basename(r["stored"]))
+        if not _os.path.exists(path): return JSONResponse({"error": "File missing"}, status_code=404)
+        await conn.execute("UPDATE ag_user_files SET dl=dl+1,last_dl=NOW() WHERE id=$1", fid)
+        ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()[:45]
+        await conn.execute("INSERT INTO ag_file_log(file_id,user_id,ip) VALUES($1,$2,$3)", fid, uid, ip)
+    tag = f"AG-{u['uid'] or uid}-{r['id']}"
+    stamp = f"Licensed to {u['username']} (User ID {u['uid'] or uid}) | File {tag} | agtechnicals.com | Personal use only. Sharing or reselling is not allowed and is traceable."
+    name = r["name"]; ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    from fastapi.responses import Response
+    hdr = {"Content-Disposition": f'attachment; filename="{tag}_{name}"', "Cache-Control": "no-store"}
+    if ext in _TXT_EXT and _os.path.getsize(path) < 5_000_000:
+        txt = open(path, "rb").read().decode("utf-8", "replace")
+        cm = "#" if ext in ("py","ini","set") else ("--" if ext == "sql" else "//")
+        if ext in ("html","css"): head = f"<!-- {stamp} -->\n" if ext == "html" else f"/* {stamp} */\n"
+        elif ext in ("txt","md","csv","json"): head = "" if ext in ("csv","json") else f"{stamp}\n\n"
+        else: head = f"{cm} {stamp}\n{cm} {tag}\n"
+        tail = f"\n{cm} {stamp}\n" if ext not in ("csv","json","txt","md","html","css") else ""
+        return Response((head + txt + tail).encode("utf-8"), media_type="application/octet-stream", headers=hdr)
+    if ext == "zip":
+        import zipfile, io
+        try:
+            buf = io.BytesIO(open(path, "rb").read())
+            with zipfile.ZipFile(buf, "a") as z:
+                z.writestr(f"LICENSED_TO_{tag}.txt", stamp + "\n")
+            return Response(buf.getvalue(), media_type="application/zip", headers=hdr)
+        except Exception: pass
+    return FileResponse(path, media_type="application/octet-stream", headers=hdr)
+
 # ── VISITOR STATS: anonymous page views (no IP, no name). A random id from the browser is hashed. ──
 _visits_ready = False
 async def _ensure_visits(conn):

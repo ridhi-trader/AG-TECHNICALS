@@ -236,6 +236,7 @@ async function verifyAdminOTP(){
       <div class="sb-group">Users</div>
       <button class="sb-btn" onclick="nav('users',this)"><span class="sb-icon">👥</span>Users & Access</button>
       <button class="sb-btn" onclick="nav('analytics',this)"><span class="sb-icon">📊</span>Analytics & Revenue</button>
+      <button class="sb-btn" onclick="nav('sendfile',this)"><span class="sb-icon">🔐</span>Send File To User</button>
       <button class="sb-btn" onclick="nav('visitors',this)"><span class="sb-icon">👁️</span>Site Visitors</button>
       <button class="sb-btn" onclick="nav('strategy',this)"><span class="sb-icon">⚙️</span>Custom Strategy Sender</button>
 
@@ -339,6 +340,22 @@ async function verifyAdminOTP(){
     </div>
 
     <!-- ══ ANALYTICS ══ -->
+    <div class="page" id="page-sendfile">
+      <div class="ph"><div class="ph-tag">DELIVERY</div><div class="ph-title">Send File <span>To One User</span></div></div>
+      <p style="color:var(--t3);font-size:13px;margin-bottom:14px;">File goes private to ONE member. Only he can download (after login). Text files (Pine, mq5, py) and zips get his name + User ID stamped inside. Download limit and revoke included.</p>
+      <div class="form-box">
+        <div style="display:grid;gap:10px;">
+          <input class="inp" id="sfUser" placeholder="Member username or User ID (e.g. AG1234 or number)">
+          <input type="file" class="file-inp" id="sfFile">
+          <input class="inp" id="sfNote" placeholder="Note for member (optional)">
+          <input class="inp" id="sfMax" type="number" value="5" min="1" max="100" placeholder="Max downloads">
+          <button class="btn-gold" onclick="sfSend()">🔐 Send Privately</button>
+          <div id="sfMsg" style="font-size:13px;"></div>
+        </div>
+      </div>
+      <div class="card"><div class="card-title" style="margin-bottom:12px;">Sent Files</div><div id="sfList"><div class="empty">Loading...</div></div></div>
+    </div>
+
     <div class="page" id="page-visitors">
       <div class="ph"><div class="ph-tag">TRAFFIC</div><div class="ph-title">Site <span>Visitors</span></div></div>
       <p style="color:var(--t3);font-size:13px;margin-bottom:14px;">Anonymous count of who visited. No names, no IP saved. Starts counting from the day this went live. Bots are skipped.</p>
@@ -1118,6 +1135,23 @@ async function loadVouchers(){
       +(x.active?'<button class="btn-out" onclick="vcOff(\''+escH(x.code)+'\')">Turn off</button>':'')+'</div>').join(''):'<div style="color:var(--t3);">No vouchers yet.</div>';
   }catch(e){box.innerHTML='<div style="color:var(--t3);">Could not load.</div>';}
 }
+async function sfLoad(){
+  const el=document.getElementById('sfList'); if(!el) return;
+  let d=null; try{ d=await (await adminFetch(API+'/api/admin/userfiles')).json(); }catch(e){}
+  if(!d||!d.ok){ el.innerHTML='<div class="empty">Could not load.</div>'; return; }
+  const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  el.innerHTML=d.files.length?d.files.map(f=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd,#222);font-size:13px;"><div style="flex:1;min-width:200px;"><b>'+esc(f.name)+'</b> → '+esc(f.username)+' <span style="color:var(--t3)">('+esc(f.uid||f.user_id)+')</span><br><span style="color:var(--t3);font-size:12px;">'+esc(f.sent)+' · '+Math.round(f.size/1024)+' KB · downloads '+f.dl+'/'+f.max_dl+(f.last?' · last '+esc(f.last):'')+(f.revoked?' · <b style="color:#f87171">REVOKED</b>':'')+'</span></div><button class="btn-out" onclick="sfAct('+f.id+',\''+(f.revoked?'restore':'revoke')+'\')">'+(f.revoked?'Restore':'Revoke')+'</button><button class="btn-out" onclick="sfAct('+f.id+',\'more\')">+3 downloads</button><button class="btn-out" onclick="if(confirm(\'Delete file for good?\'))sfAct('+f.id+',\'delete\')">Delete</button></div>').join(''):'<div class="empty">Nothing sent yet.</div>';
+}
+async function sfAct(id,action){ try{ await adminFetch(API+'/api/admin/userfiles/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action})}); }catch(e){} sfLoad(); }
+async function sfSend(){
+  const m=document.getElementById('sfMsg'), f=document.getElementById('sfFile').files[0], u=document.getElementById('sfUser').value.trim();
+  if(!u||!f){ m.style.color='#f87171'; m.textContent='User and file both needed.'; return; }
+  m.style.color='var(--t3)'; m.textContent='Uploading…';
+  const fd=new FormData(); fd.append('file',f); fd.append('user',u); fd.append('note',document.getElementById('sfNote').value); fd.append('max_dl',document.getElementById('sfMax').value||5);
+  let d=null; try{ d=await (await adminFetch(API+'/api/admin/userfiles/send',{method:'POST',body:fd})).json(); }catch(e){}
+  if(d&&d.ok){ m.style.color='#4ade80'; m.textContent='Sent to '+d.user+'. Only he can download.'; document.getElementById('sfFile').value=''; sfLoad(); }
+  else{ m.style.color='#f87171'; m.textContent=(d&&d.error)||'Failed. Login again and retry.'; }
+}
 async function vsLoad(days){
   const el=document.getElementById('vsStats'); if(!el) return; el.innerHTML='<div style="color:var(--t3);">Loading…</div>';
   let d=null; try{ const r=await adminFetch(API+'/api/admin/visits?days='+days); d=await r.json(); }catch(e){}
@@ -1190,7 +1224,7 @@ function nav(id, btn){
   document.querySelectorAll('.sb-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+id).classList.add('active');
   if(btn) btn.classList.add('active');
-  const loaders={products:()=>{_pf='';renderProds();ccEnsureAppsGames();},indicators:renderInds,users:renderUsers,analytics:renderAnalytics,strategy:renderStrategy,hero:loadHero,ticker:loadTicker,contact:loadContact,toolcards:loadToolCards,about:loadAbout,faq:loadFaq,newsed:loadNews,uploads:loadUploads,export:()=>{},password:()=>{},bridge_lic:loadLicenses,pagecms:loadPageCMS,dposts:loadDposts,vouchers:loadVouchers,rewcfg:rcLoad,visitors:()=>vsLoad(30),feedback:loadFeedback};
+  const loaders={products:()=>{_pf='';renderProds();ccEnsureAppsGames();},indicators:renderInds,users:renderUsers,analytics:renderAnalytics,strategy:renderStrategy,hero:loadHero,ticker:loadTicker,contact:loadContact,toolcards:loadToolCards,about:loadAbout,faq:loadFaq,newsed:loadNews,uploads:loadUploads,export:()=>{},password:()=>{},bridge_lic:loadLicenses,pagecms:loadPageCMS,dposts:loadDposts,vouchers:loadVouchers,rewcfg:rcLoad,visitors:()=>vsLoad(30),sendfile:sfLoad,feedback:loadFeedback};
   if(id==='pricing') prLoad();
   if(id==='creq') crLoad();
   if(loaders[id]) loaders[id]();

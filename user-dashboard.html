@@ -172,6 +172,7 @@ function render(){
       <div class="stat"><div class="stat-val" style="color:#fff;font-size:16px;">${joined}</div><div class="stat-label">Member Since</div></div>
     </div>
 
+    <div id="mfPanel"></div>
     <div id="emPanel"></div>
     <div id="rwPanel"></div>
 
@@ -218,7 +219,27 @@ async function loadPlans(){
 /* ---- My Rewards: credit, vouchers, referral code + QR ---- */
 let rw = null;
 const _renderBase = render;
-render = function(){ _renderBase(); fillEm(); fillRw(); };
+render = function(){ _renderBase(); fillEm(); fillRw(); fillMf(); };
+/* ---- My Files: private files sent by admin to this member only ---- */
+let mfS = null;
+async function mfGet(){ try{ mfS = await (await fetch('/api/me/files',{headers:{'X-User-Token':user.token||''}})).json(); }catch(e){ mfS=null; } fillMf(); }
+async function mfDl(id,btn){
+  btn.disabled=true;
+  try{
+    const r = await fetch('/api/me/files/'+id,{headers:{'X-User-Token':user.token||''}});
+    if(!r.ok){ let m='Download failed'; try{ m=(await r.json()).error||m; }catch(e){} alert(m); btn.disabled=false; return; }
+    const cd=r.headers.get('Content-Disposition')||''; const nm=(cd.match(/filename="([^"]+)"/)||[])[1]||'file';
+    const b=await r.blob(); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nm; document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){ alert('Download failed'); }
+  mfGet();
+}
+function fillMf(){
+  const el=document.getElementById('mfPanel'); if(!el) return;
+  if(mfS===null){ mfGet(); return; }
+  const fs=(mfS&&mfS.files)||[]; if(!fs.length){ el.innerHTML=''; return; }
+  const h=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  el.innerHTML='<div class="prod-card" style="display:block;margin-bottom:14px;padding:14px 18px;"><div style="font-weight:700;margin-bottom:4px;">🔐 My Files</div><div style="font-size:12px;color:var(--t3);margin-bottom:10px;">Private to your account. Stamped with your User ID. Sharing is not allowed.</div>'+fs.map(f=>'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(255,255,255,.07);"><div style="flex:1;min-width:180px;font-size:14px;"><b>'+h(f.name)+'</b><div style="font-size:12px;color:var(--t3);">'+h(f.note)+(f.note?' · ':'')+Math.round(f.size/1024)+' KB · '+f.left+' downloads left</div></div>'+(f.left>0?'<button class="prod-cta" style="margin:0;" onclick="mfDl('+f.id+',this)">Download</button>':'<span style="font-size:12px;color:var(--t3);">Limit over. Contact support.</span>')+'</div>').join('')+'</div>';
+}
 /* ---- Verify email (for reward-ending reminders) ---- */
 let emS = null, emStep = 0, emAddr = '';
 async function emGet(){ try{ const r = await fetch('/api/me/email',{headers:{'X-User-Token':user.token||''}}); emS = await r.json(); }catch(e){ emS = {ok:false}; } fillEm(); }

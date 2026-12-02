@@ -2281,6 +2281,68 @@ async def uf_download(fid: int, request: Request):
         except Exception: pass
     return FileResponse(path, media_type="application/octet-stream", headers=hdr)
 
+# ── CHART DATA PROXY: candles for the Pro Chart page (browser may be blocked from Binance, server is not) ──
+_KL_CACHE = {}
+_KL_TFS = {"1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d"}
+_KL_YAHOO = {"XAUUSDT": "GC=F", "XAGUSDT": "SI=F", "EURUSD": "EURUSD=X", "GBPUSD": "GBPUSD=X", "USDJPY": "JPY=X"}
+_KL_YI = {"1m": ("1m", "5d"), "5m": ("5m", "1mo"), "15m": ("15m", "1mo"), "1h": ("60m", "6mo"), "4h": ("60m", "6mo"), "1d": ("1d", "2y")}
+
+def _kl_agg4h(rows):
+    out, cur = [], None
+    for r in rows:
+        b = r[0] - (r[0] % (4 * 3600 * 1000))
+        if cur is None or cur[0] != b:
+            if cur: out.append(cur)
+            cur = [b, r[1], r[2], r[3], r[4], r[5]]
+        else:
+            cur[2] = max(cur[2], r[2]); cur[3] = min(cur[3], r[3]); cur[4] = r[4]; cur[5] += r[5]
+    if cur: out.append(cur)
+    return out
+
+@app.get("/api/klines")
+async def klines_proxy(request: Request, symbol: str = "BTCUSDT", tf: str = "1h", limit: int = 500):
+    rate_limit(request, "klines", 240, 60)
+    symbol = _re_pay.sub(r"[^A-Z0-9]", "", (symbol or "").upper())[:20]
+    if len(symbol) < 5 or tf not in _KL_TFS: return JSONResponse({"ok": False, "error": "bad request"}, status_code=400)
+    limit = max(1, min(int(limit), 1000))
+    key = (symbol, tf, limit); now = time.time()
+    hit = _KL_CACHE.get(key)
+    if hit and now - hit[0] < 3: return JSONResponse({"ok": True, "rows": hit[1]})
+    rows = None
+    hdr = {"User-Agent": "Mozilla/5.0 (AG Technicals)"}
+    async with httpx.AsyncClient(timeout=8, headers=hdr) as c:
+        if symbol not in _KL_YAHOO or symbol == "XAUUSDT":
+            urls = (["https://fapi.binance.com/fapi/v1/klines"] if symbol == "XAUUSDT" else []) + \
+                   ["https://api.binance.com/api/v3/klines", "https://data-api.binance.vision/api/v3/klines"]
+            if symbol == "XAUUSDT": urls = urls[:1]
+            for u in urls:
+                try:
+                    r = await c.get(u, params={"symbol": symbol, "interval": tf, "limit": limit})
+                    if r.status_code == 200:
+                        j = r.json()
+                        if isinstance(j, list) and j:
+                            rows = [[int(k[0]), float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5])] for k in j]; break
+                except Exception: pass
+        ys = _KL_YAHOO.get(symbol)
+        if rows is None and ys:
+            iv, rg = _KL_YI[tf]
+            try:
+                r = await c.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{ys}", params={"interval": iv, "range": rg})
+                if r.status_code == 200:
+                    res = r.json()["chart"]["result"][0]; q = res["indicators"]["quote"][0]; ts = res.get("timestamp") or []
+                    tmp = []
+                    for i, t in enumerate(ts):
+                        o, h, l, cl = q["open"][i], q["high"][i], q["low"][i], q["close"][i]
+                        if None in (o, h, l, cl): continue
+                        tmp.append([int(t) * 1000, float(o), float(h), float(l), float(cl), float(q["volume"][i] or 0)])
+                    if tf == "4h": tmp = _kl_agg4h(tmp)
+                    rows = tmp[-limit:] if tmp else None
+            except Exception: pass
+    if not rows: return JSONResponse({"ok": False, "error": "no data"}, status_code=502)
+    if len(_KL_CACHE) > 300: _KL_CACHE.clear()
+    _KL_CACHE[key] = (now, rows)
+    return JSONResponse({"ok": True, "rows": rows})
+
 # ── VISITOR STATS: anonymous page views (no IP, no name). A random id from the browser is hashed. ──
 _visits_ready = False
 async def _ensure_visits(conn):

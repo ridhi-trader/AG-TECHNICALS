@@ -94,7 +94,7 @@ details code{background:#151515;padding:1px 5px;border-radius:4px;color:#fff;fon
       </details>
     </div>
   </div>
-  <p class="note">Data: Binance public prices, may be a few seconds late. This is a software tool for learning and chart study. It does not give tips, signals or advice. Chart library: TradingView Lightweight Charts™ (Apache-2.0).</p>
+  <p class="note">Data: Binance, Bybit and Yahoo Finance public prices, may be a few seconds late. Forex and Gold can be delayed. This is a software tool for learning and chart study. It does not give tips, signals or advice. Chart library: TradingView Lightweight Charts™ (Apache-2.0).</p>
 </div>
 
 <script src="/lwc.js?v=1"></script>
@@ -103,7 +103,7 @@ details code{background:#151515;padding:1px 5px;border-radius:4px;color:#fff;fon
 'use strict';
 var LW=window.LightweightCharts;
 var $=function(i){return document.getElementById(i);};
-var SYMS=[['BTCUSDT','BTC'],['ETHUSDT','ETH'],['SOLUSDT','SOL'],['XRPUSDT','XRP'],['BNBUSDT','BNB'],['XAUUSDT','Gold (XAU)']];
+var SYMS=[['BTCUSDT','BTC'],['ETHUSDT','ETH'],['SOLUSDT','SOL'],['XRPUSDT','XRP'],['BNBUSDT','BNB'],['XAUUSDT','Gold (XAU)'],['EURUSD','EUR/USD'],['GBPUSD','GBP/USD'],['USDJPY','USD/JPY']];
 var TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1d','1D']];
 var PRESETS=[
  {n:'EMA 20',f:'EMA(close,20)',c:'#f5c542'},{n:'EMA 50',f:'EMA(close,50)',c:'#60a5fa'},{n:'EMA 200',f:'EMA(close,200)',c:'#f472b6'},
@@ -111,7 +111,7 @@ var PRESETS=[
  {n:'BB upper',f:'SMA(close,20)+2*STDEV(close,20)',c:'#94a3b8'},{n:'BB lower',f:'SMA(close,20)-2*STDEV(close,20)',c:'#94a3b8'},
  {n:'RSI 14',f:'RSI(close,14)',c:'#f5c542',p:1},{n:'ATR 14',f:'ATR(14)',c:'#34d399',p:1}
 ];
-var st={sym:'BTCUSDT',tf:'1h',act:[],cs:null,data:[],ser:[],vol:null,main:null};
+var st={good:null,sym:'BTCUSDT',tf:'1h',act:[],cs:null,data:[],ser:[],vol:null,main:null};
 try{var sv=JSON.parse(localStorage.getItem('ag_chart_st')||'null');if(sv){if(sv.sym)st.sym=String(sv.sym).replace(/[^A-Z0-9]/g,'').slice(0,20)||st.sym;if(sv.tf&&TFS.some(function(t){return t[0]===sv.tf;}))st.tf=sv.tf;if(Array.isArray(sv.act))st.act=sv.act.filter(function(a){return a&&typeof a.f==='string';}).slice(0,12);}}catch(e){}
 function save(){try{localStorage.setItem('ag_chart_st',JSON.stringify({sym:st.sym,tf:st.tf,act:st.act.filter(function(a){return !a.ag;})}));}catch(e){}}
 
@@ -183,11 +183,19 @@ function runFormula(f,D,N){var out=evalTree(compile(f),D,N);return bc(out,N);}
 var CH=null,mainS=null,volS=null,timer=null,loadId=0;
 function dataSet(rows){var n=rows.length,D={open:[],high:[],low:[],close:[],volume:[],hl2:[],hlc3:[]};
  rows.forEach(function(r){D.open.push(r.open);D.high.push(r.high);D.low.push(r.low);D.close.push(r.close);D.volume.push(r.vol);D.hl2.push((r.high+r.low)/2);D.hlc3.push((r.high+r.low+r.close)/3);});return D;}
-function hosts(sym){return sym==='XAUUSDT'?['https://fapi.binance.com/fapi/v1/klines']:['https://api.binance.com/api/v3/klines','https://data-api.binance.vision/api/v3/klines'];}
-async function klines(sym,tf,limit){var hs=hosts(sym),err;
- for(var i=0;i<hs.length;i++){try{var r=await fetch(hs[i]+'?symbol='+encodeURIComponent(sym)+'&interval='+tf+'&limit='+limit);if(!r.ok){err=new Error('HTTP '+r.status);continue;}
-  var j=await r.json();if(!Array.isArray(j))throw new Error('bad data');
-  return j.map(function(k){return {time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],vol:+k[5]};});}catch(e){err=e;}}
+var BYI={'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240','1d':'D'};
+function srcs(sym,tf,limit){var q='symbol='+encodeURIComponent(sym)+'&interval='+tf+'&limit='+limit,L=[];
+ L.push({u:'/api/klines?symbol='+encodeURIComponent(sym)+'&tf='+tf+'&limit='+limit,t:'p'});
+ if(sym.indexOf('USDT')<0){return L;}
+ if(sym==='XAUUSDT'){L.push({u:'https://fapi.binance.com/fapi/v1/klines?'+q,t:'b'});L.push({u:'https://api.bybit.com/v5/market/kline?category=linear&symbol='+encodeURIComponent(sym)+'&interval='+BYI[tf]+'&limit='+limit,t:'y'});}
+ else{L.push({u:'https://api.binance.com/api/v3/klines?'+q,t:'b'});L.push({u:'https://data-api.binance.vision/api/v3/klines?'+q,t:'b'});L.push({u:'https://api.bybit.com/v5/market/kline?category=spot&symbol='+encodeURIComponent(sym)+'&interval='+BYI[tf]+'&limit='+limit,t:'y'});}
+ if(st.good){L.sort(function(a,b){return (b.u.indexOf(st.good)===0)-(a.u.indexOf(st.good)===0);});}return L;}
+function norm(j,t){var arr;if(t==='p'){if(!j||!j.ok||!Array.isArray(j.rows))throw new Error('bad data');arr=j.rows;return arr.map(function(k){return {time:Math.floor(+k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],vol:+k[5]};});}if(t==='y'){if(!j||!j.result||!Array.isArray(j.result.list))throw new Error('bad data');arr=j.result.list.slice().reverse();}else{if(!Array.isArray(j))throw new Error('bad data');arr=j;}
+ return arr.map(function(k){return {time:Math.floor(+k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],vol:+k[5]};});}
+async function klines(sym,tf,limit){var L=srcs(sym,tf,limit),err;
+ for(var i=0;i<L.length;i++){var ac=new AbortController(),to=setTimeout(function(){ac.abort();},4000);
+  try{var r=await fetch(L[i].u,{signal:ac.signal});clearTimeout(to);if(!r.ok){err=new Error('HTTP '+r.status);continue;}
+   var rows=norm(await r.json(),L[i].t);if(!rows.length)throw new Error('empty');st.good=L[i].u.split('?')[0].split('/').slice(0,3).join('/');return rows;}catch(e){clearTimeout(to);err=e;}}
  throw err||new Error('no data');}
 
 /* ---------- chart ---------- */

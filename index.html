@@ -128,6 +128,11 @@ h1 .g{color:var(--g5);text-shadow:0 0 40px rgba(245,197,66,0.5),0 2px 8px rgba(0
 .sym-btn{background:transparent;border:1px solid #262626;color:var(--t3);padding:4px 10px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.15s;}
 .sym-btn.active,.sym-btn:hover{background:linear-gradient(135deg,#f5c542,#c9960c);color:#000;border-color:#c9960c;box-shadow:0 2px 10px rgba(201,150,12,0.4);}
 .tv-wrap{position:relative;width:100%;height:380px;}
+.chart-panel.big{position:fixed !important;inset:0;z-index:99995;border-radius:0;border:0;display:flex;flex-direction:column;transform:none !important;animation:none !important;margin:0;max-width:none;width:100%;background:#0a0a0a;overflow-y:auto;}
+.chart-panel.big .tv-wrap{flex:1;height:auto;min-height:300px;}
+body.chart-big{overflow:hidden;}
+body.chart-big .hero{z-index:2147483000 !important;}
+.chart-exp{margin-left:auto;padding:6px 12px;border-radius:7px;border:1px solid rgba(245,197,66,.5);background:transparent;color:#f5c542;font-size:12px;font-weight:700;cursor:pointer;}
 .tv-wrap iframe{width:100%;height:100%;border:none;display:block;}
 .chart-footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid #262626;}
 .live-badge{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--g5);font-weight:600;}
@@ -489,6 +494,7 @@ l.addEventListener('click',function(e){if(e.target.closest('a'))c();});document.
         <!-- Tab switcher -->
         <div style="display:flex;gap:8px;margin-bottom:10px;">
           <button id="tabForex" onclick="switchChartTab('forex')" style="padding:6px 14px;border-radius:7px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:#f5c542;color:#000;">🌐 Forex / Crypto</button>
+          <button id="chartExp" type="button" class="chart-exp" aria-label="Expand chart">⤢ Expand</button>
           <button id="tabIndia" hidden onclick="switchChartTab('india')" style="display:none;padding:6px 14px;border-radius:7px;border:1px solid #262626;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--t2);">🇮🇳 Indian Stocks</button>
         </div>
         <!-- Forex panel -->
@@ -1315,6 +1321,11 @@ document.getElementById('chartSearchInp').addEventListener('keydown',e=>{ if(e.k
 
 </script>
 <script>
+(function(){var b=document.getElementById('chartExp'),pn=document.querySelector('.chart-panel');if(!b||!pn)return;
+function set(on){pn.classList.toggle('big',on);document.body.classList.toggle('chart-big',on);b.textContent=on?'✕ Close':'⤢ Expand';
+if(on){pn.style.transitionDelay='0s';}setTimeout(function(){try{window.dispatchEvent(new Event('resize'));}catch(e){}},80);setTimeout(function(){try{window.dispatchEvent(new Event('resize'));}catch(e){}},400);}
+b.addEventListener('click',function(){set(!pn.classList.contains('big'));});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pn.classList.contains('big'))set(false);});})();
 var _tvWidget = null;
 function loadTVWidget(sym){
   if(typeof TradingView === 'undefined'){ if(window._ensureTV) window._ensureTV(); setTimeout(function(){loadTVWidget(sym);},500); return; }

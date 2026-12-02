@@ -201,7 +201,7 @@ async function klines(sym,tf,limit){var L=srcs(sym,tf,limit),err;
 /* ---------- chart ---------- */
 function mk(){
  var el=$('chart');
- CH=LW.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'#0a0a0a'},textColor:'#bdbdbd',panes:{separatorColor:'#262626'}},grid:{vertLines:{color:'#151515'},horzLines:{color:'#151515'}},rightPriceScale:{borderColor:'#262626'},timeScale:{borderColor:'#262626',timeVisible:true,secondsVisible:false},crosshair:{mode:0}});
+ CH=LW.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'#0a0a0a'},textColor:'#bdbdbd',panes:{separatorColor:'#262626'}},grid:{vertLines:{color:'#151515'},horzLines:{color:'#151515'}},rightPriceScale:{borderColor:'#262626'},timeScale:{rightOffset:6,borderColor:'#262626',timeVisible:true,secondsVisible:false},crosshair:{mode:0}});
  mainS=CH.addSeries(LW.CandlestickSeries,{upColor:'#34d399',downColor:'#f87171',borderVisible:false,wickUpColor:'#34d399',wickDownColor:'#f87171'},0);
  volS=CH.addSeries(LW.HistogramSeries,{priceFormat:{type:'volume'},priceScaleId:'vol',lastValueVisible:false,priceLineVisible:false},0);
  CH.priceScale('vol').applyOptions({scaleMargins:{top:0.82,bottom:0}});
@@ -218,19 +218,28 @@ function drawInds(){clearInds();var rows=st.data,N=rows.length;if(!N)return;var 
  st.act.forEach(function(a){try{var vals=runFormula(a.f,D,N);var idx=a.p?++pane:0;
   var s=CH.addSeries(LW.LineSeries,{color:a.c||'#f5c542',lineWidth:2,priceLineVisible:false,lastValueVisible:true,title:a.n.slice(0,14)},idx);
   s.setData(rows.map(function(r,i){return vals[i]===vals[i]&&isFinite(vals[i])?{time:r.time,value:vals[i]}:{time:r.time};}));
-  st.ser.push({s:s,name:a.n,col:a.c||'#f5c542',vals:vals});a.err=null;}catch(e){a.err=e.message;bad.push(a.n+': '+e.message);}});
+  st.ser.push({s:s,name:a.n,col:a.c||'#f5c542',vals:vals,f:a.f});a.err=null;}catch(e){a.err=e.message;bad.push(a.n+': '+e.message);}});
  try{var ps=CH.panes();if(ps.length>1){ps[0].setStretchFactor(3);for(var i=1;i<ps.length;i++)ps[i].setStretchFactor(1);}}catch(e){}
  renderActive();legend(null);}
 function setData(){var rows=st.data;mainS.setData(rows.map(function(r){return {time:r.time,open:r.open,high:r.high,low:r.low,close:r.close};}));
  volS.setData(rows.map(function(r){return {time:r.time,value:r.vol,color:r.close>=r.open?'rgba(52,211,153,.35)':'rgba(248,113,113,.35)'};}));}
 async function load(){var id=++loadId;$('st').textContent='Loading…';
- try{var rows=await klines(st.sym,st.tf,500);if(id!==loadId)return;st.data=rows;setData();drawInds();CH.timeScale().fitContent();$('st').textContent='● Live';$('st').style.color='#34d399';}
+ try{var rows=await klines(st.sym,st.tf,500);if(id!==loadId)return;st.data=rows;setData();drawInds();CH.timeScale().fitContent();setTimeout(function(){try{CH.timeScale().fitContent();}catch(e){}},350);$('st').textContent='● Live';$('st').style.color='#34d399';}
  catch(e){if(id!==loadId)return;$('st').textContent='Price feed not reachable. Check symbol or try again.';$('st').style.color='#f87171';}
- clearInterval(timer);timer=setInterval(poll,5000);}
-async function poll(){if(document.hidden||!st.data.length)return;try{var id=loadId,rows=await klines(st.sym,st.tf,2);if(id!==loadId)return;
- rows.forEach(function(r){var last=st.data[st.data.length-1];if(r.time===last.time)st.data[st.data.length-1]=r;else if(r.time>last.time)st.data.push(r);});
+ clearInterval(timer);timer=setInterval(poll,2000);openWs();}
+var ws=null,wsOk=false;
+function applyRows(rows){var last=st.data[st.data.length-1];
+ rows.forEach(function(r){last=st.data[st.data.length-1];if(r.time===last.time)st.data[st.data.length-1]=r;else if(r.time>last.time)st.data.push(r);});
  var l=st.data[st.data.length-1];mainS.update({time:l.time,open:l.open,high:l.high,low:l.low,close:l.close});volS.update({time:l.time,value:l.vol,color:l.close>=l.open?'rgba(52,211,153,.35)':'rgba(248,113,113,.35)'});
- drawInds();$('st').textContent='● Live';$('st').style.color='#34d399';}catch(e){}}
+ updInds();$('st').textContent='● Live';$('st').style.color='#34d399';}
+function updInds(){if(!st.ser.length){legend(null);return;}var D=dataSet(st.data),N=st.data.length,t=st.data[N-1].time;
+ st.ser.forEach(function(s){try{var v=runFormula(s.f,D,N);s.vals=v;var x=v[N-1];s.s.update(x===x&&isFinite(x)?{time:t,value:x}:{time:t});}catch(e){}});legend(null);}
+async function poll(){if(wsOk||document.hidden||!st.data.length)return;try{var id=loadId,rows=await klines(st.sym,st.tf,2);if(id!==loadId)return;applyRows(rows);}catch(e){}}
+function openWs(){try{if(ws){ws.onclose=null;ws.close();}}catch(e){}ws=null;wsOk=false;
+ if(!/USDT$/.test(st.sym)||st.sym==='XAUUSDT'||!window.WebSocket)return;var id=loadId;
+ try{ws=new WebSocket('wss://stream.binance.com:9443/ws/'+st.sym.toLowerCase()+'@kline_'+st.tf);
+  ws.onopen=function(){};ws.onmessage=function(e){try{if(id!==loadId||!st.data.length)return;var k=JSON.parse(e.data).k;if(!k)return;wsOk=true;applyRows([{time:Math.floor(k.t/1000),open:+k.o,high:+k.h,low:+k.l,close:+k.c,vol:+k.v}]);}catch(x){}};
+  ws.onerror=function(){wsOk=false;};ws.onclose=function(){wsOk=false;};}catch(e){wsOk=false;}}
 
 /* ---------- UI ---------- */
 function bars(){

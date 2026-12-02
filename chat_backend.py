@@ -2307,7 +2307,7 @@ async def klines_proxy(request: Request, symbol: str = "BTCUSDT", tf: str = "1h"
     limit = max(1, min(int(limit), 1000))
     key = (symbol, tf, limit); now = time.time()
     hit = _KL_CACHE.get(key)
-    if hit and now - hit[0] < 3: return JSONResponse({"ok": True, "rows": hit[1]})
+    if hit and now - hit[0] < 1.5: return JSONResponse({"ok": True, "rows": hit[1]})
     rows = None
     hdr = {"User-Agent": "Mozilla/5.0 (AG Technicals)"}
     async with httpx.AsyncClient(timeout=8, headers=hdr) as c:

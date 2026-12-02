@@ -20,3 +20,11 @@ html[data-theme="sun"] body{-webkit-font-smoothing:antialiased;}
 /* logo image has square black corners: make it round on light pages */
 html[data-theme="light"] #siteLogo,html[data-theme="sun"] #siteLogo,
 html[data-theme="light"] #siteLogoFooter,html[data-theme="sun"] #siteLogoFooter{border-radius:50%;}
+
+/* mobile: keep floating widgets from covering content */
+@media(max-width:600px){
+  body{padding-bottom:72px}
+  #ag-rw-tab{padding:10px 5px !important;font-size:10px !important;opacity:.92}
+  #ag-lang-btn{padding:9px 12px !important;font-size:12px !important;gap:5px !important}
+  #ag-lang-pop{left:10px !important;bottom:64px !important;width:min(260px,calc(100vw - 20px)) !important}
+}

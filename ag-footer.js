@@ -249,6 +249,11 @@
     d.style.cssText = 'flex-basis:100%;width:100%;margin-top:14px;font-size:11px;line-height:1.5;color:#8a8a8a;text-align:center;';
     d.textContent = 'AG Technicals is a software and education service provider — we supply tools and learning content only. Nothing here is investment advice or a recommendation to buy or sell. We do not give tips, signals or advice, and we do not handle customer funds. Trading involves substantial risk of loss.';
     host.appendChild(d);
+    var tm = document.createElement('div');
+    tm.id = 'ag-footer-tm';
+    tm.style.cssText = 'flex-basis:100%;width:100%;margin-top:8px;font-size:11px;color:#8a8a8a;text-align:center;';
+    tm.textContent = '\u00a9 ' + new Date().getFullYear() + ' AG Technicals\u2122. All rights reserved. Copying or reselling our content or software without written permission is not allowed.';
+    host.appendChild(tm);
     // "Powered by JAJOT" credit line, same on every page.
     if (!document.getElementById('ag-footer-pw')) {
       var pw = document.createElement('div');

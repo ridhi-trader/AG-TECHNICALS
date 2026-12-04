@@ -925,8 +925,9 @@ async def wa_incoming(request: Request):
     return {"ok": True}
 
 @app.get("/api/cache/clear")
-async def clear_cache():
-    """Force refresh market data cache"""
+async def clear_cache(request: Request):
+    """Force refresh market data cache (admin only)"""
+    verify_admin_token(request)
     global _market_cache
     _market_cache = {"data": None, "ts": 0}
     return {"ok": True, "msg": "Cache cleared — next request will fetch fresh data"}
@@ -2554,7 +2555,8 @@ async def create_bridge_license(req: BridgeLicReq, request: Request):
     return JSONResponse({"ok": True, "lid": lid, "secret": secret, "expires": str(expires.date()), "user_email": req.user_email})
 
 @app.get("/api/admin/bridge/licenses")
-async def list_bridge_licenses():
+async def list_bridge_licenses(request: Request):
+    verify_admin_token(request)
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False, "licenses": []})
     async with pool.acquire() as conn:
@@ -2571,23 +2573,43 @@ async def delete_bridge_license(lid: str, request: Request):
     return JSONResponse({"ok": True})
 
 @app.post("/api/admin/bridge/assign")
-async def assign_bridge_account(req: BridgeAssignReq):
+async def assign_bridge_account(req: BridgeAssignReq, request: Request):
+    verify_admin_token(request)
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False, "error": "Database unavailable"})
     async with pool.acquire() as conn:
         await conn.execute("UPDATE bridge_licenses SET account=$1 WHERE lid=$2", req.account, req.lid)
     return JSONResponse({"ok": True})
 
+async def _is_public_url(url: str) -> bool:
+    """True only for http(s) URLs on standard ports whose host resolves to public addresses (SSRF guard)."""
+    import ipaddress, socket
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(url)
+        if u.scheme not in ("http", "https") or not u.hostname or u.port not in (None, 80, 443):
+            return False
+        infos = await asyncio.get_running_loop().getaddrinfo(u.hostname, None, type=socket.SOCK_STREAM)
+        return bool(infos) and all(ipaddress.ip_address(i[4][0].split("%")[0]).is_global for i in infos)
+    except Exception:
+        return False
+
+async def _block_private_hosts(request):
+    # Runs for the first request and every redirect hop.
+    if not await _is_public_url(str(request.url)):
+        raise ValueError("URL not allowed")
+
 @app.get("/api/news/article")
-async def fetch_article(url: str):
+async def fetch_article(url: str, request: Request):
     """Fetch and parse full article content for site-side reader"""
-    if not url:
-        return JSONResponse({"ok": False, "error": "No URL"})
+    rate_limit(request, "article", 30, 300)
+    if not url or not await _is_public_url(url):
+        return JSONResponse({"ok": False, "error": "URL not allowed"})
     try:
         async with httpx.AsyncClient(timeout=10, headers={
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
             "Accept": "text/html,application/xhtml+xml",
-        }, follow_redirects=True) as client:
+        }, follow_redirects=True, event_hooks={"request": [_block_private_hosts]}) as client:
             r = await client.get(url)
             if r.status_code != 200:
                 return JSONResponse({"ok": False, "error": f"Status {r.status_code}"})

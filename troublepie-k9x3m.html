@@ -1754,7 +1754,7 @@ function loadNews(){ document.getElementById('ndTitle').value=newsData.dossierTi
 function saveNews(){ newsData.dossierTitle=document.getElementById('ndTitle').value; newsData.dossierSub=document.getElementById('ndSub').value; newsData.dossierUrl=document.getElementById('ndUrl').value; save('news',newsData); toast('Dossier settings saved'); updateDossierHideBtn(); }
 function toggleDossierHide(){ newsData.dossierHidden=!newsData.dossierHidden; save('news',newsData); updateDossierHideBtn(); toast(newsData.dossierHidden?'Dossier hidden from site':'Dossier visible on site'); }
 function updateDossierHideBtn(){ const btn=document.getElementById('dossierHideBtn'); if(!btn) return; btn.textContent=newsData.dossierHidden?'👁️ Show':'🙈 Hide'; btn.style.opacity=newsData.dossierHidden?'0.6':'1'; }
-async function clearNewsCache(){ const el=document.getElementById('newsCacheMsg'); el.textContent='Clearing...'; try{ const r=await fetch(API+'/api/cache/clear'); const d=await r.json(); el.textContent=d.ok?'✓ Refreshed — reload site':'✗ Failed'; setTimeout(()=>el.textContent='',4000); }catch(e){el.textContent='✗ Server unreachable';} }
+async function clearNewsCache(){ const el=document.getElementById('newsCacheMsg'); el.textContent='Clearing...'; try{ const r=await adminFetch(API+'/api/cache/clear'); const d=await r.json(); el.textContent=d.ok?'✓ Refreshed — reload site':'✗ Failed'; setTimeout(()=>el.textContent='',4000); }catch(e){el.textContent='✗ Server unreachable';} }
 
 /* ══════════════ UPLOADS ══════════════ */
 async function uploadGlobal(){
@@ -1906,7 +1906,7 @@ async function loadLicenses(){
   const el = document.getElementById('blList'); if(!el) return;
   el.innerHTML='<div style="color:var(--t3);">Loading...</div>';
   try{
-    const r = await fetch(BL_API+'/api/admin/bridge/licenses');
+    const r = await adminFetch(BL_API+'/api/admin/bridge/licenses');
     const d = await r.json();
     if(!d.ok||!d.licenses.length){ el.innerHTML='<div style="color:var(--t3);">No licenses yet.</div>'; return; }
     el.innerHTML = d.licenses.map(l=>`

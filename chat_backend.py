@@ -1450,8 +1450,9 @@ async def admin_forgot_otp(req: AdminForgotReq, request: Request):
     rate_limit(request, "adminotp", 5, 900)
     ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', GMAIL_USER)
     if req.action == 'send':
-        otp = str(_random.randint(100000, 999999))
+        otp = str(secrets.randbelow(900000) + 100000)
         _admin_otp_store['otp'] = otp
+        _admin_otp_store['tries'] = 0
         _admin_otp_store['exp'] = __import__('time').time() + 600  # 10 min
         body = f"""<div style='font-family:sans-serif;max-width:500px;margin:auto;padding:30px;background:#0d0d0f;color:#fff;border-radius:12px;'>
 <h2 style='color:#e8b84b;'>AG Technicals Admin</h2>
@@ -1475,7 +1476,11 @@ async def admin_forgot_otp(req: AdminForgotReq, request: Request):
             return JSONResponse({'ok': False, 'error': 'No OTP sent'})
         if __import__('time').time() > exp:
             return JSONResponse({'ok': False, 'error': 'OTP expired'})
-        if req.otp != stored:
+        if not secrets.compare_digest(str(req.otp or '').encode(), stored.encode()):
+            _admin_otp_store['tries'] = _admin_otp_store.get('tries', 0) + 1
+            if _admin_otp_store['tries'] >= 5:
+                _admin_otp_store.clear()
+                return JSONResponse({'ok': False, 'error': 'Too many wrong tries. Request a new OTP.'})
             return JSONResponse({'ok': False, 'error': 'Wrong OTP'})
         if not req.newPass or len(req.newPass) < 6:
             return JSONResponse({'ok': False, 'error': 'New password too short (min 6 chars)'})

@@ -248,5 +248,25 @@ if(localStorage.getItem('ag_user')){ localStorage.removeItem('ag_redirect_after_
 <script src="ag-assistant.js"></script>
 <script src="glow.js"></script>
 <script src="ag-footer.js?v=12"></script>
+<script>
+/* Show/hide password: adds an eye button inside every password box */
+(function(){
+  function wrap(inp){
+    if(inp.dataset.eye) return; inp.dataset.eye='1';
+    var box=document.createElement('span'); box.style.cssText='position:relative;display:block;';
+    inp.parentNode.insertBefore(box,inp); box.appendChild(inp);
+    inp.style.paddingRight='46px';
+    var b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label','Show password');
+    b.textContent='\uD83D\uDC41'; b.style.cssText='position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:#bdbdbd;font-size:18px;cursor:pointer;padding:6px;line-height:1;opacity:.8;';
+    b.addEventListener('click',function(){
+      var show=inp.type==='password'; inp.type=show?'text':'password';
+      b.setAttribute('aria-label',show?'Hide password':'Show password'); b.style.opacity=show?'1':'.8'; b.style.color=show?'#f5c542':'#bdbdbd';
+    });
+    box.appendChild(b);
+  }
+  function run(){ document.querySelectorAll('input[type="password"]').forEach(wrap); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',run); else run();
+})();
+</script>
 </body>
 </html>

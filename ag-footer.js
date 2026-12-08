@@ -114,7 +114,6 @@
     { name: 'Instagram', url: 'https://instagram.com/ag_technicals' },
     { name: 'X (Twitter)', url: 'https://x.com/Agtechnicals23' },
     { name: 'Threads', url: 'https://www.threads.com/@ag_technicals' },
-    { name: 'Threads', url: 'https://www.threads.com/@ag_technicals' },
     { name: 'Facebook', url: 'https://www.facebook.com/share/18dJqQsGwa/' }
   ];
   function contactUrl(name) {
@@ -144,7 +143,6 @@
     { label: 'Telegram',         href: contactUrl('Telegram'), ext: true },
     { label: 'Instagram',        href: contactUrl('Instagram'), ext: true },
     { label: 'X (Twitter)',      href: contactUrl('X (Twitter)'), ext: true },
-    { label: 'Threads',          href: contactUrl('Threads'), ext: true },
     { label: 'Threads',          href: contactUrl('Threads'), ext: true },
     { label: 'Facebook',         href: contactUrl('Facebook'), ext: true }
   ].filter(function (l) { return l.href; });

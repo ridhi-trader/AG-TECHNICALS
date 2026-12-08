@@ -7,7 +7,6 @@
     {name:'Instagram', icon:'📸', url:'https://instagram.com/ag_technicals', handle:'@ag_technicals'},
     {name:'X (Twitter)', icon:'𝕏', url:'https://x.com/Agtechnicals23', handle:'@Agtechnicals23'},
     {name:'Threads', icon:'🧵', url:'https://www.threads.com/@ag_technicals', handle:'@ag_technicals'},
-    {name:'Threads', icon:'🧵', url:'https://www.threads.com/@ag_technicals', handle:'@ag_technicals'},
     {name:'Facebook', icon:'📘', url:'https://www.facebook.com/share/18dJqQsGwa/', handle:'AG Technicals'}
   ];
 

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>How to Install an Expert Advisor (EA) in MT5, Step by Step — AG Technicals</title>
+<meta name="description" content="A clear walkthrough to install an .ex5 or .mq5 Expert Advisor in MetaTrader 5, enable algo trading and attach it to a chart.">
+<link rel="canonical" href="https://www.agtechnicals.com/blog/install-mt5-expert-advisor">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to Install an Expert Advisor (EA) in MT5, Step by Step">
+<meta property="og:description" content="A clear walkthrough to install an .ex5 or .mq5 Expert Advisor in MetaTrader 5, enable algo trading and attach it to a chart.">
+<meta property="og:url" content="https://www.agtechnicals.com/blog/install-mt5-expert-advisor">
+<meta property="og:image" content="https://www.agtechnicals.com/logo.png">
+<link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How to Install an Expert Advisor (EA) in MT5, Step by Step", "description": "A clear walkthrough to install an .ex5 or .mq5 Expert Advisor in MetaTrader 5, enable algo trading and attach it to a chart.", "datePublished": "2026-12-09", "dateModified": "2026-12-09", "author": {"@type": "Organization", "name": "AG Technicals"}, "publisher": {"@type": "Organization", "name": "AG Technicals", "logo": {"@type": "ImageObject", "url": "https://www.agtechnicals.com/logo.png"}}, "mainEntityOfPage": "https://www.agtechnicals.com/blog/install-mt5-expert-advisor"}</script>
+<style>
+:root{--bg:#000;--card:#0b0b0b;--g5:#f5c542;--g4:#c9960c;--t1:#fff;--t2:#e5e5e5;--t3:#bdbdbd;--border:#262626;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--t1);font-family:'Inter',sans-serif;min-height:100vh;}
+nav{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(0,0,0,.95);backdrop-filter:blur(12px);z-index:10;}
+.logo{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:800;color:var(--g5);text-decoration:none;}
+.back{font-size:13px;color:var(--t3);text-decoration:none;}.back:hover{color:var(--g5);}
+
+.wrap{max-width:720px;margin:0 auto;padding:32px 18px 80px;}
+.tag{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--g5);text-transform:uppercase;margin-bottom:8px;}
+h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(26px,5vw,36px);font-weight:800;line-height:1.2;margin-bottom:10px;}
+.meta{color:#8a8a8a;font-size:13px;margin-bottom:24px;}
+article h2{font-family:'Space Grotesk',sans-serif;font-size:21px;font-weight:700;margin:28px 0 10px;color:var(--g5);}
+article p,article li{color:var(--t2);font-size:16px;line-height:1.75;margin-bottom:12px;}
+article ul,article ol{padding-left:22px;margin-bottom:12px;}
+article a{color:var(--g5);}
+article code{background:#14120a;border:1px solid #2a2410;border-radius:5px;padding:1px 6px;font-size:14px;}
+p.f{background:#100e06;border:1px solid rgba(245,197,66,.3);border-radius:10px;padding:12px 14px;font-weight:600;color:#fff;}
+article table{width:100%;border-collapse:collapse;margin:10px 0 16px;}
+article th,article td{border-bottom:1px solid var(--border);padding:9px 8px;text-align:left;font-size:15px;color:var(--t2);}
+article th{color:var(--g5);font-size:12px;text-transform:uppercase;letter-spacing:.5px;}
+.cta{background:#0b0b0b;border:1px solid rgba(245,197,66,.4);border-radius:14px;padding:18px;margin:28px 0;}
+.cta b{font-family:'Space Grotesk',sans-serif;font-size:17px;display:block;margin-bottom:6px;}
+.cta span{color:var(--t3);font-size:14px;line-height:1.6;display:block;margin-bottom:12px;}
+.cta a{display:inline-block;background:linear-gradient(135deg,#f5c542,#c9960c);color:#000;font-weight:700;font-size:14px;padding:10px 18px;border-radius:10px;text-decoration:none;}
+.disc{color:#8a8a8a;font-size:12px;line-height:1.6;border-top:1px solid var(--border);padding-top:14px;margin-top:26px;}
+
+.subbox{background:linear-gradient(155deg,rgba(245,197,66,.12),#0b0b0b 65%);border:1px solid rgba(245,197,66,.35);border-radius:14px;padding:18px;margin:22px 0}
+.subbox b{display:block;font-family:'Space Grotesk',sans-serif;font-size:16px;margin-bottom:4px}
+.subbox span.s{color:#bdbdbd;font-size:13px;line-height:1.6;display:block;margin-bottom:12px}
+.subrow{display:flex;gap:8px;flex-wrap:wrap}
+.subrow input{flex:1;min-width:200px;background:#0d0c11;border:1px solid #262626;border-radius:10px;padding:11px 12px;color:#fff;font-size:15px;font-family:inherit}
+.subrow button{background:linear-gradient(135deg,#f5c542,#c9960c);color:#000;border:0;border-radius:10px;padding:11px 18px;font:700 14px Inter,sans-serif;cursor:pointer}
+.submsg{font-size:13px;margin-top:8px;min-height:18px;color:#bdbdbd}
+</style>
+</head>
+<body>
+<nav><a class="logo" href="/">AG Technicals</a><a class="back" href="/blog">← All articles</a></nav>
+<div class="wrap"><article>
+<div class="tag">AG Blog</div>
+<h1>How to Install an Expert Advisor (EA) in MT5, Step by Step</h1>
+<div class="meta">By AG Technicals · 4 min read · Updated December 2026</div>
+
+<p>Installing an Expert Advisor in MetaTrader 5 takes a few minutes. Follow these steps in order. They work on desktop MT5 for Windows, and the same steps apply on a VPS.</p>
+<h2>Step 1: Copy the file into the Experts folder</h2>
+<ol><li>Open MetaTrader 5.</li><li>Click <b>File → Open Data Folder</b>.</li><li>Open <b>MQL5 → Experts</b>.</li><li>Paste the EA file (<code>.ex5</code>, or <code>.mq5</code> if you received source code) into this folder.</li></ol>
+<h2>Step 2: Refresh the Navigator</h2>
+<p>Close and reopen MT5, or press <b>Ctrl+N</b> to open the Navigator, right-click <b>Expert Advisors</b> and choose <b>Refresh</b>. If you pasted an <code>.mq5</code> file, open it in MetaEditor and press <b>F7</b> to compile.</p>
+<h2>Step 3: Allow algorithmic trading</h2>
+<ol><li>Go to <b>Tools → Options → Expert Advisors</b>.</li><li>Tick <b>Allow algorithmic trading</b>.</li><li>If your EA needs to call a web address (for example to check a licence), tick <b>Allow WebRequest for listed URL</b> and add the address the EA's guide tells you to add.</li></ol>
+<h2>Step 4: Attach it to a chart</h2>
+<ol><li>Open the symbol and timeframe the EA is designed for.</li><li>Drag the EA from the Navigator onto the chart.</li><li>In the <b>Common</b> tab tick <b>Allow Algo Trading</b>.</li><li>Set the inputs on the <b>Inputs</b> tab (lot size or risk %, and anything else in the EA's guide) and click <b>OK</b>.</li></ol>
+<h2>Step 5: Check it is running</h2>
+<p>Click the <b>Algo Trading</b> button on the top toolbar so it turns green. A smiley face in the top right corner of the chart means the EA is active. Open the <b>Experts</b> tab at the bottom to read messages and errors.</p>
+<h2>Good habits</h2>
+<ul><li>Test on a demo account first, and run the Strategy Tester before using real money.</li><li>Use a risk % you can afford. See our <a href="/blog/risk-management-basics">risk management basics</a>.</li><li>An EA only runs while MT5 is open and connected, so many users run it on a VPS.</li></ul>
+<p>Not sure about your lot size? Use the <a href="/calculators">AG Calculator Pack</a>. Looking for tools? See <a href="/algo">AG Algo (MT5)</a>.</p>
+
+</article>
+<div class="cta"><b>Do the maths in seconds</b><span>Position size, pip value, margin, reward-to-risk and an EA risk planner in one pack. 5-day trial for ₹1.</span><a href="/calculators">Open the Calculator Pack →</a></div>
+<div class="subbox"><b>Get new articles by email</b><span class="s">One email when we publish something new. No spam, unsubscribe in one click.</span>
+<form class="subrow" onsubmit="return agSub(event)"><input type="email" id="subE" placeholder="you@example.com" maxlength="120" required aria-label="Email address"><button type="submit">Subscribe</button></form><div class="submsg" id="subM" role="status"></div></div>
+<p class="disc">AG Technicals is a software and education provider. This article is general education and arithmetic, not investment advice, a tip or a signal. Trading involves substantial risk of loss. Examples use made-up numbers.</p></div>
+<script>
+function agSub(ev){ev.preventDefault();var m=document.getElementById('subM'),e=document.getElementById('subE').value.trim();m.style.color='#bdbdbd';m.textContent='Sending…';
+fetch('/api/blog/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e})}).then(function(r){return r.json();}).then(function(j){
+if(j.ok){m.style.color='#2ee6a6';m.textContent=j.message||'Check your email to confirm.';}else{m.style.color='#ff8a8a';m.textContent=j.error||'Could not subscribe. Try again.';}
+}).catch(function(){m.style.color='#ff8a8a';m.textContent='Network error. Try again.';});return false;}
+</script>
+</body>
+</html>

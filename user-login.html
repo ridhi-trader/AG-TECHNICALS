@@ -222,7 +222,7 @@ async function doReset(){
   }catch(e){setErr('forgotOtpErr','Network error');}
 }
 
-function goNext(){ localStorage.removeItem('ag_redirect_after_login'); window.location.href=window._agEmailSent?'/user-dashboard':'/'; }
+function goNext(){ var r=''; try{ r=localStorage.getItem('ag_redirect_after_login')||''; }catch(e){} localStorage.removeItem('ag_redirect_after_login'); if(r){ try{ var u=new URL(r,location.href); if(u.origin===location.origin && u.pathname!=='/user-login'){ window.location.href=u.pathname+u.search; return; } }catch(e){} } window.location.href=window._agEmailSent?'/user-dashboard':'/'; }
 try{ var _r=localStorage.getItem('ag_ref'); if(_r){ var _el=document.getElementById('signupRef'); if(_el) _el.value=_r; } }catch(e){}
 function showSuccess(newUid){
   showStep('successStep');

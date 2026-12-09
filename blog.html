@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Blog — AG Technicals</title>
-<meta name="description" content="Blog posts, videos, charts and trading notes from AG Technicals.">
+<title>Blog — Trading Maths, MT5 and Algo Guides — AG Technicals</title>
+<meta name="description" content="Guides on lot size, pip value, risk management, MT5 Expert Advisors and algo software from AG Technicals.">
 <link rel="canonical" href="https://www.agtechnicals.com/blog">
 <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">
@@ -19,7 +19,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:16px 2
 .logo{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:800;color:var(--g5);text-decoration:none;}
 .back{font-size:13px;color:var(--t3);text-decoration:none;}
 .back:hover{color:var(--g5);}
-.wrap{max-width:520px;margin:0 auto;padding:32px 16px 80px;}
+.wrap{max-width:720px;margin:0 auto;padding:32px 16px 80px;}
 .tag{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--g5);text-transform:uppercase;margin-bottom:8px;}
 h1{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:800;margin-bottom:6px;}
 .sub{color:var(--t3);font-size:14px;margin-bottom:28px;line-height:1.6;}
@@ -32,6 +32,14 @@ h1{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:800;margin-
 .post-link{display:inline-block;margin-top:12px;font-size:13px;font-weight:600;color:#000;background:var(--g5);padding:8px 16px;border-radius:8px;text-decoration:none;}
 .empty,.more{text-align:center;color:var(--t3);padding:40px 0;font-size:14px;}
 .more button{background:transparent;border:1px solid var(--g4);color:var(--g5);padding:10px 24px;border-radius:8px;font-weight:600;cursor:pointer;font-size:13px;}
+.arts{display:grid;gap:12px;margin-bottom:30px}.art{display:block;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;text-decoration:none;color:inherit}.art:hover{border-color:var(--g5)}.art b{display:block;font-family:'Space Grotesk',sans-serif;font-size:17px;margin-bottom:6px;color:#fff}.art span{display:block;color:var(--t3);font-size:13.5px;line-height:1.6}.art i{display:block;margin-top:8px;color:var(--g5);font-style:normal;font-size:12.5px;font-weight:600}h2.up{font-family:'Space Grotesk',sans-serif;font-size:18px;margin:10px 0 12px}
+.subbox{background:linear-gradient(155deg,rgba(245,197,66,.12),#0b0b0b 65%);border:1px solid rgba(245,197,66,.35);border-radius:14px;padding:18px;margin:22px 0}
+.subbox b{display:block;font-family:'Space Grotesk',sans-serif;font-size:16px;margin-bottom:4px}
+.subbox span.s{color:#bdbdbd;font-size:13px;line-height:1.6;display:block;margin-bottom:12px}
+.subrow{display:flex;gap:8px;flex-wrap:wrap}
+.subrow input{flex:1;min-width:200px;background:#0d0c11;border:1px solid #262626;border-radius:10px;padding:11px 12px;color:#fff;font-size:15px;font-family:inherit}
+.subrow button{background:linear-gradient(135deg,#f5c542,#c9960c);color:#000;border:0;border-radius:10px;padding:11px 18px;font:700 14px Inter,sans-serif;cursor:pointer}
+.submsg{font-size:13px;margin-top:8px;min-height:18px;color:#bdbdbd}
 </style>
 </head>
 <body>
@@ -39,7 +47,11 @@ h1{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:800;margin-
 <div class="wrap">
   <div class="tag">AG Blog</div>
   <h1>AG Technicals Blog</h1>
-  <p class="sub">Fresh posts, videos and charts from AG.</p>
+  <p class="sub">Plain-language guides on trading maths, MT5 and algo software.</p>
+  <div class="arts"><a class="art" href="/blog/lot-size-formula"><b>How to Calculate Lot Size in Forex (Position Size Formula)</b><span>Learn the position size formula, with worked examples for EUR/USD and gold, so your loss on a stop-loss stays at the amount you planned.</span><i>5 min read →</i></a><a class="art" href="/blog/pip-value-explained"><b>Pip Value Explained: EUR/USD, USD/JPY and Gold</b><span>What a pip is worth for different instruments and lot sizes, with simple formulas and examples for EUR/USD, USD/JPY and gold.</span><i>4 min read →</i></a><a class="art" href="/blog/install-mt5-expert-advisor"><b>How to Install an Expert Advisor (EA) in MT5, Step by Step</b><span>A clear walkthrough to install an .ex5 or .mq5 Expert Advisor in MetaTrader 5, enable algo trading and attach it to a chart.</span><i>4 min read →</i></a><a class="art" href="/blog/risk-management-basics"><b>Risk Management Basics: Risk per Trade and Drawdown Maths</b><span>Why a 50% loss needs a 100% gain to recover, how losing streaks compound, and how to pick a risk percentage that fits your drawdown limit.</span><i>5 min read →</i></a><a class="art" href="/blog/what-is-an-expert-advisor"><b>What Is an Expert Advisor (EA)? How MT5 Algo Software Works</b><span>A plain-language explanation of Expert Advisors: what they do, how they run on MetaTrader 5, what backtests can and cannot tell you, and their limits.</span><i>5 min read →</i></a></div>
+  <div class="subbox"><b>Get new articles by email</b><span class="s">One email when we publish something new. No spam, unsubscribe in one click.</span>
+<form class="subrow" onsubmit="return agSub(event)"><input type="email" id="subE" placeholder="you@example.com" maxlength="120" required aria-label="Email address"><button type="submit">Subscribe</button></form><div class="submsg" id="subM" role="status"></div></div>
+  <h2 class="up">Latest updates</h2>
   <div id="feed"><div class="empty">Loading…</div></div>
   <div class="more" id="more" style="display:none"><button onclick="load()">Load older posts</button></div>
 </div>
@@ -70,6 +82,12 @@ function load(){
   }).catch(function(){ if(first) feed.innerHTML='<div class="empty">Could not load. Please refresh.</div>'; });
 }
 load();
+</script>
+<script>
+function agSub(ev){ev.preventDefault();var m=document.getElementById('subM'),e=document.getElementById('subE').value.trim();m.style.color='#bdbdbd';m.textContent='Sending…';
+fetch('/api/blog/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e})}).then(function(r){return r.json();}).then(function(j){
+if(j.ok){m.style.color='#2ee6a6';m.textContent=j.message||'Check your email to confirm.';}else{m.style.color='#ff8a8a';m.textContent=j.error||'Could not subscribe. Try again.';}
+}).catch(function(){m.style.color='#ff8a8a';m.textContent='Network error. Try again.';});return false;}
 </script>
 </body>
 </html>

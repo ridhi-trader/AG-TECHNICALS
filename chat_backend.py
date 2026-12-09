@@ -29,6 +29,10 @@ app.include_router(bridge_router)
 
 from video_module import video_router, add_video
 app.include_router(video_router)
+from calc_module import calc_router, handle_webhook_event as _calc_webhook
+app.include_router(calc_router)
+from blog_module import blog_router, blog_notify_loop, notify_post as _blog_notify_post
+app.include_router(blog_router)
 
 # EA Demo Videos
 import os as _os
@@ -1203,6 +1207,12 @@ async def startup():
         print(f"STARTUP WARNING: {e} — continuing anyway")
 
     try:
+        import asyncio as _asy3
+        _asy3.create_task(blog_notify_loop())
+    except Exception as e:
+        print(f"[blog] failed to start: {e}")
+
+    try:
         import asyncio as _asy2
         _asy2.create_task(expiry_loop())
     except Exception as e:
@@ -1591,7 +1601,7 @@ async def list_posts(limit: int = 20, before: int = 0):
 
 @app.post("/api/posts")
 async def create_post(request: Request, title: str = Form(default=""), body: str = Form(default=""),
-                      link: str = Form(default=""), media_url: str = Form(default=""),
+                      link: str = Form(default=""), media_url: str = Form(default=""), notify: str = Form(default="1"),
                       file: Optional[UploadFile] = File(default=None)):
     key = _post_auth(request)
     if key is not None:
@@ -1624,6 +1634,8 @@ async def create_post(request: Request, title: str = Form(default=""), body: str
     async with pool.acquire() as conn:
         pid = await conn.fetchval("INSERT INTO ag_posts(title,body,media_url,media_type,link) VALUES($1,$2,$3,$4,$5) RETURNING id",
                                   title, body, media_url, mtype, link)
+    if str(notify).strip() != "0":
+        asyncio.create_task(_blog_notify_post(pid, title, body, link))   # emails confirmed blog subscribers
     return {"ok": True, "id": pid}
 
 @app.delete("/api/posts/{pid}")
@@ -3205,7 +3217,9 @@ async def pay_webhook(request: Request):
         return JSONResponse({"ok": False}, status_code=400)
     try:
         ev = json.loads(body)
-        if ev.get("event") in ("payment.captured", "order.paid"):
+        if str(ev.get("event", "")).startswith("subscription."):
+            await _calc_webhook(ev)
+        elif ev.get("event") in ("payment.captured", "order.paid"):
             pay = (ev.get("payload", {}).get("payment", {}) or {}).get("entity", {}) or {}
             oid, pid = pay.get("order_id"), pay.get("id")
             if oid and pid:

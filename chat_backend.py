@@ -56,7 +56,7 @@ app.add_middleware(
     allow_origins=[],
     allow_origin_regex=r"^https://([a-z0-9-]+\.)?agtechnicals\.com$|^https://[a-z0-9-]+\.up\.railway\.app$|^http://localhost(:\d+)?$|^http://127\.0\.0\.1(:\d+)?$",
     allow_methods=["GET", "POST", "OPTIONS", "DELETE"],
-    allow_headers=["Content-Type", "X-Admin-Token"],
+    allow_headers=["Content-Type", "X-Admin-Token", "X-User-Token", "X-View-Session"],
 )
 
 ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
@@ -1391,6 +1391,7 @@ async def reset_password(req: ResetReq, request: Request):
 @app.get("/api/auth/user/{user_id}")
 async def get_user(user_id: int, request: Request, email: str = ""):
     rate_limit(request, "getuser", 30, 300)
+    if _tok_uid(request) != user_id: raise HTTPException(status_code=403, detail="Not your account.")
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False})
     async with pool.acquire() as conn:
@@ -1713,6 +1714,17 @@ _VCH_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 def _ist_today():
     return (datetime.utcnow() + timedelta(hours=5, minutes=30)).date()
 
+async def _require_owner(request, email):
+    """The request must carry a valid login token of the member who owns this email."""
+    uid = _tok_uid(request)
+    pool = await get_db()
+    if not pool: raise HTTPException(status_code=503, detail="Service busy. Please try again.")
+    async with pool.acquire() as conn:
+        e = await conn.fetchval("SELECT LOWER(email) FROM ag_users WHERE id=$1", uid)
+    if not e or e != (email or "").strip().lower():
+        raise HTTPException(status_code=403, detail="Not your account.")
+    return uid
+
 async def _verified_user(conn, email):
     return await conn.fetchrow("SELECT id,username FROM ag_users WHERE LOWER(email)=$1 AND verified=TRUE", (email or "").strip().lower())
 
@@ -1734,6 +1746,7 @@ class SpinReq(BaseModel):
 async def rewards_spin(req: SpinReq, request: Request):
     rate_limit(request, "spin", 20, 3600)
     email = req.email.strip().lower()[:120]
+    await _require_owner(request, email)
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False, "error": "Service busy. Please try again."})
     async with pool.acquire() as conn:
@@ -1777,6 +1790,7 @@ async def rewards_spin(req: SpinReq, request: Request):
 async def rewards_my(email: str, request: Request):
     rate_limit(request, "rwmy", 60, 600)
     email = email.strip().lower()[:120]
+    await _require_owner(request, email)
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False, "vouchers": []})
     async with pool.acquire() as conn:
@@ -1854,6 +1868,7 @@ class QuizAns(BaseModel):
 async def rewards_quiz(email: str, request: Request):
     rate_limit(request, "quizget", 60, 600)
     email = email.strip().lower()[:120]
+    await _require_owner(request, email)
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False})
     async with pool.acquire() as conn:
@@ -1869,6 +1884,7 @@ async def rewards_quiz(email: str, request: Request):
 async def rewards_quiz_answer(req: QuizAns, request: Request):
     rate_limit(request, "quizpost", 30, 600)
     email = req.email.strip().lower()[:120]
+    await _require_owner(request, email)
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False, "error": "Service busy."})
     async with pool.acquire() as conn:
@@ -1918,6 +1934,7 @@ async def _ensure_refcode(conn, email):
 async def rewards_ref(email: str, request: Request):
     rate_limit(request, "refget", 30, 600)
     email = email.strip().lower()[:120]
+    await _require_owner(request, email)
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False})
     async with pool.acquire() as conn:
@@ -2596,6 +2613,7 @@ async def feedback_submit(req: FeedbackReq, request: Request):
 async def feedback_my(email: str, request: Request):
     rate_limit(request, "fbmy", 60, 600)
     email = email.strip().lower()[:120]
+    await _require_owner(request, email)
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False, "items": []})
     async with pool.acquire() as conn:
@@ -3219,7 +3237,9 @@ def _fmt_d(dt):
     return dt.strftime("%d %b %Y")
 
 @app.get("/api/pay/my-plans")
-async def pay_my_plans(user_id: int, email: str):
+async def pay_my_plans(user_id: int, email: str, request: Request):
+    rate_limit(request, "myplans", 60, 600)
+    if _tok_uid(request) != user_id: raise HTTPException(status_code=403, detail="Not your account.")
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False})
     em = (email or "").strip().lower()

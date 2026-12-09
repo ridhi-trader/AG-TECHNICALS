@@ -1128,7 +1128,9 @@ def _new_uid(): return "AGU-" + "".join(secrets.choice(_UID_ALPHA) for _ in rang
 def _int_email(uid): return uid.lower() + _INT_DOMAIN
 def _is_int_email(e): return (e or "").strip().lower().endswith(_INT_DOMAIN)
 def _tok_key():
-    return (os.environ.get("ADMIN_PASS", "") + "|ag-user-token").encode()
+    # Mixed with the database URL (a long random secret only this server knows), so a member who holds a login token
+    # cannot try to guess the admin password offline from it.
+    return (os.environ.get("ADMIN_PASS", "") + "|" + os.environ.get("DATABASE_URL", "") + "|ag-user-token-v2").encode()
 def _mk_token(user_id):
     """Signed login token (30 days). Used to unlock members-only files."""
     exp = int(time.time()) + 30 * 86400
@@ -1366,7 +1368,7 @@ async def forgot_password(req: ForgotReq, request: Request):
     async with pool.acquire() as conn:
         email = (req.email or '').strip().lower()
         user = await conn.fetchrow("SELECT id FROM ag_users WHERE LOWER(email)=$1", email)
-        if not user: return JSONResponse({"ok": False, "error": "Email not found"})
+        if not user: return JSONResponse({"ok": True, "msg": "If this email has an account, an OTP has been sent."})
         await conn.execute("DELETE FROM ag_otps WHERE LOWER(email)=$1 AND purpose='reset'", email)
         otp = gen_otp()
         expires = datetime.utcnow() + timedelta(minutes=10)

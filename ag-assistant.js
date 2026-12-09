@@ -365,7 +365,7 @@
 
     _fmt(t){
       var h = String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-      h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:#f5c542;text-decoration:underline;">$1</a>');
+      h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s"']+)\)/g,'<a href="$2" target="_blank" rel="noopener" style="color:#f5c542;text-decoration:underline;">$1</a>');
       h = h.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
       return h.replace(/\n/g,'<br>');
     },

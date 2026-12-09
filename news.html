@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en" style="visibility:hidden">
 <head><script>
+/* safe text/URL helpers: feed data is third-party, never trust it as HTML */
+function nE(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function nU(x){x=String(x==null?'':x).trim();return /^https?:\/\//i.test(x)?x.replace(/"/g,'%22'):'';}
 (function(){
   var user=null;
   try{user=JSON.parse(localStorage.getItem('ag_user'));}catch(e){}
@@ -281,7 +284,7 @@ function renderTicker(arts){
   const items = arts.slice(0,20).map((a,i)=>
     `<span class="news-ticker-item" onclick="openArticle(${i})">
       <span style="color:${a.category==='Gold'?'#f5c542':a.category==='Crypto'?'#f7931a':a.category==='Forex'?'#4ade80':'#a78bfa'};">●</span>
-      ${a.title}
+      ${nE(a.title)}
     </span>`
   ).join('<span style="color:#262626;padding:0 8px;">|</span>');
   // Duplicate for seamless loop
@@ -368,19 +371,19 @@ function renderFeed(){
     const catClass = CAT_CLASS[a.category]||'cat-default';
     const srcBadge = a.real?'<span class="real-badge">LIVE</span>':'<span class="ag-badge">AG</span>';
     const cover = a.image
-      ? `<img class="article-cover" src="${a.image}" alt="" onerror="this.parentElement.querySelector('.article-cover-placeholder').style.display='flex';this.remove()">`+
+      ? `<img class="article-cover" src="${nU(a.image)}" alt="" onerror="this.parentElement.querySelector('.article-cover-placeholder').style.display='flex';this.remove()">`+
         `<div class="article-cover-placeholder" style="display:none">📰</div>`
       : `<div class="article-cover-placeholder">📰</div>`;
     return `<div class="article-card" onclick="openArticle(${i})">
       ${cover}
       <div class="article-body">
         <div class="article-top">
-          <span class="article-cat ${catClass}">${a.category}</span>
+          <span class="article-cat ${catClass}">${nE(a.category)}</span>
           ${srcBadge}
-          <span class="article-time" style="margin-left:auto;">${a.time}</span>
+          <span class="article-time" style="margin-left:auto;">${nE(a.time)}</span>
         </div>
-        <div class="article-title" style="margin:10px 0 8px;font-size:15px;font-weight:700;line-height:1.4;color:#fff;">${a.title}</div>
-        <div class="article-source" style="font-size:12px;color:var(--t3);margin-top:auto;">${a.source}</div>
+        <div class="article-title" style="margin:10px 0 8px;font-size:15px;font-weight:700;line-height:1.4;color:#fff;">${nE(a.title)}</div>
+        <div class="article-source" style="font-size:12px;color:var(--t3);margin-top:auto;">${nE(a.source)}</div>
       </div>
     </div>`;
   }).join('');
@@ -478,7 +481,7 @@ function renderVideos(articles){
       return `<a href="${a.url}" target="_blank" rel="noopener" style="text-decoration:none;display:block;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:border-color .2s;" onmouseover="this.style.borderColor='rgba(245,197,66,.4)'" onmouseout="this.style.borderColor='var(--border)'">
         ${thumb?`<img src="${thumb}" style="width:100%;height:100px;object-fit:cover;" onerror="this.style.display='none'">`:`<div style="width:100%;height:80px;background:linear-gradient(135deg,#1a1620,#000000);display:flex;align-items:center;justify-content:center;font-size:28px;">▶️</div>`}
         <div style="padding:10px 12px;">
-          <div style="font-size:10px;font-weight:700;color:var(--g5);margin-bottom:4px;">${a.category} · ${a.time}</div>
+          <div style="font-size:10px;font-weight:700;color:var(--g5);margin-bottom:4px;">${nE(a.category)} · ${nE(a.time)}</div>
           <div style="font-size:12px;font-weight:600;color:#fff;line-height:1.4;">${a.title.slice(0,60)}${a.title.length>60?'...':''}</div>
         </div>
       </a>`;
@@ -519,13 +522,13 @@ async function openArticle(i){
   const catClass = CAT_CLASS[a.category]||'cat-default';
   const mc = document.getElementById('newsModalContent');
   mc.innerHTML = `
-    ${a.image?`<img src="${a.image}" alt="" style="width:100%;border-radius:12px;margin-bottom:20px;max-height:300px;object-fit:cover;" onerror="this.remove()">` : ''}
+    ${a.image?`<img src="${nU(a.image)}" alt="" style="width:100%;border-radius:12px;margin-bottom:20px;max-height:300px;object-fit:cover;" onerror="this.remove()">` : ''}
     <div class="news-modal-meta">
-      <span class="article-cat ${catClass}">${a.category}</span>
+      <span class="article-cat ${catClass}">${nE(a.category)}</span>
       ${a.real?'<span class="real-badge">LIVE</span>':'<span class="ag-badge">AG</span>'}
-      <span style="font-size:12px;color:var(--t3);margin-left:auto;">${a.source} &middot; ${a.time}</span>
+      <span style="font-size:12px;color:var(--t3);margin-left:auto;">${nE(a.source)} &middot; ${nE(a.time)}</span>
     </div>
-    <div class="news-modal-title">${a.title}</div>
+    <div class="news-modal-title">${nE(a.title)}</div>
     <div class="news-modal-body" id="articleBody"><span style="color:var(--t3);">Loading full article...</span></div>
   `;
   document.getElementById('newsModalOverlay').classList.add('open');
@@ -538,19 +541,19 @@ async function openArticle(i){
       if(!body) return;
       if(d.ok && d.content && d.content.length>100){
         if(d.image && !a.image){
-          mc.insertAdjacentHTML('afterbegin',`<img src="${d.image}" alt="" style="width:100%;border-radius:12px;margin-bottom:20px;max-height:300px;object-fit:cover;" onerror="this.remove()">`);
+          mc.insertAdjacentHTML('afterbegin',`<img src="${nU(d.image)}" alt="" style="width:100%;border-radius:12px;margin-bottom:20px;max-height:300px;object-fit:cover;" onerror="this.remove()">`);
         }
         const paras = d.content.split('\n').filter(p=>p.trim().length>30);
-        body.innerHTML = paras.map(p=>`<p style="margin-bottom:14px;">${p.trim()}</p>`).join('');
+        body.innerHTML = paras.map(p=>`<p style="margin-bottom:14px;">${nE(p.trim())}</p>`).join('');
       } else {
-        body.innerHTML = `<p>${a.summary||'Full content not available.'}</p>`;
+        body.innerHTML = `<p>${nE(a.summary||'Full content not available.')}</p>`;
       }
     }catch(e){
       const body = document.getElementById('articleBody');
-      if(body) body.innerHTML = `<p>${a.summary||'Could not load article.'}</p>`;
+      if(body) body.innerHTML = `<p>${nE(a.summary||'Could not load article.')}</p>`;
     }
   } else {
-    document.getElementById('articleBody').innerHTML = `<p>${a.summary||''}</p>`;
+    document.getElementById('articleBody').innerHTML = `<p>${nE(a.summary||'')}</p>`;
   }
 }
 

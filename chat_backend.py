@@ -2166,6 +2166,7 @@ async def _ensure_uf(conn):
         id SERIAL PRIMARY KEY, user_id INT NOT NULL, name TEXT NOT NULL, stored TEXT NOT NULL,
         size BIGINT DEFAULT 0, note TEXT DEFAULT '', max_dl INT DEFAULT 5, dl INT DEFAULT 0,
         revoked BOOLEAN DEFAULT FALSE, created TIMESTAMP DEFAULT NOW(), last_dl TIMESTAMP)""")
+    await conn.execute("ALTER TABLE ag_user_files ADD COLUMN IF NOT EXISTS view_only BOOLEAN DEFAULT FALSE")
     await conn.execute("""CREATE TABLE IF NOT EXISTS ag_file_log (
         id BIGSERIAL PRIMARY KEY, file_id INT, user_id INT, ts TIMESTAMP DEFAULT NOW(), ip TEXT DEFAULT '')""")
     await conn.execute("CREATE INDEX IF NOT EXISTS ag_user_files_u ON ag_user_files(user_id)")
@@ -2173,9 +2174,12 @@ async def _ensure_uf(conn):
 
 @app.post("/api/admin/userfiles/send")
 async def uf_send(request: Request, file: UploadFile = File(...), user: str = Form(...),
-                  note: str = Form(default=""), max_dl: int = Form(default=5)):
+                  note: str = Form(default=""), max_dl: int = Form(default=5), view_only: str = Form(default="0")):
     verify_admin_token(request)
     user = (user or "").strip()
+    vo = str(view_only).lower() in ("1", "true", "on", "yes")
+    if vo and (file.filename or "").rsplit(".", 1)[-1].lower() not in _VIEW_EXT:
+        return JSONResponse({"ok": False, "error": "View-only works for PDF or image (png, jpg, webp) files."})
     pool = await get_db()
     if not pool: return JSONResponse({"ok": False, "error": "DB down"})
     async with pool.acquire() as conn:
@@ -2198,9 +2202,9 @@ async def uf_send(request: Request, file: UploadFile = File(...), user: str = Fo
                 f.write(chunk)
         size = _os.path.getsize(path)
         row = await conn.fetchrow(
-            "INSERT INTO ag_user_files(user_id,name,stored,size,note,max_dl) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",
-            u["id"], safe, stored, size, (note or "")[:300], max(1, min(int(max_dl), 100)))
-    return {"ok": True, "id": row["id"], "user": u["username"], "size": size}
+            "INSERT INTO ag_user_files(user_id,name,stored,size,note,max_dl,view_only) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",
+            u["id"], safe, stored, size, (note or "")[:300], max(1, min(int(max_dl), 100)), vo)
+    return {"ok": True, "id": row["id"], "user": u["username"], "size": size, "view_only": vo}
 
 @app.get("/api/admin/userfiles")
 async def uf_list_admin(request: Request):
@@ -2209,10 +2213,10 @@ async def uf_list_admin(request: Request):
     if not pool: return JSONResponse({"ok": False})
     async with pool.acquire() as conn:
         await _ensure_uf(conn)
-        rows = await conn.fetch("""SELECT f.id,f.name,f.size,f.note,f.max_dl,f.dl,f.revoked,f.created,f.last_dl,u.id AS uid_n,u.username,u.uid
+        rows = await conn.fetch("""SELECT f.id,f.name,f.size,f.note,f.max_dl,f.dl,f.revoked,f.view_only,f.created,f.last_dl,u.id AS uid_n,u.username,u.uid
             FROM ag_user_files f LEFT JOIN ag_users u ON u.id=f.user_id ORDER BY f.id DESC LIMIT 300""")
     return {"ok": True, "files": [{"id": r["id"], "name": r["name"], "size": r["size"], "note": r["note"], "max_dl": r["max_dl"],
-        "dl": r["dl"], "revoked": r["revoked"], "sent": str(r["created"])[:16], "last": str(r["last_dl"] or "")[:16],
+        "dl": r["dl"], "revoked": r["revoked"], "view_only": bool(r["view_only"]), "sent": str(r["created"])[:16], "last": str(r["last_dl"] or "")[:16],
         "user_id": r["uid_n"], "username": r["username"] or "?", "uid": r["uid"] or ""} for r in rows]}
 
 class UfAct(BaseModel):
@@ -2244,9 +2248,9 @@ async def uf_mine(request: Request):
     if not pool: return {"ok": True, "files": []}
     async with pool.acquire() as conn:
         await _ensure_uf(conn)
-        rows = await conn.fetch("SELECT id,name,size,note,max_dl,dl,revoked,created FROM ag_user_files WHERE user_id=$1 AND revoked=FALSE ORDER BY id DESC", uid)
+        rows = await conn.fetch("SELECT id,name,size,note,max_dl,dl,revoked,view_only,created FROM ag_user_files WHERE user_id=$1 AND revoked=FALSE ORDER BY id DESC", uid)
     return {"ok": True, "files": [{"id": r["id"], "name": r["name"], "size": r["size"], "note": r["note"],
-        "left": max(0, r["max_dl"] - r["dl"]), "sent": str(r["created"])[:10]} for r in rows]}
+        "left": max(0, r["max_dl"] - r["dl"]), "view_only": bool(r["view_only"]), "sent": str(r["created"])[:10]} for r in rows]}
 
 @app.get("/api/me/files/{fid}")
 async def uf_download(fid: int, request: Request):
@@ -2258,6 +2262,7 @@ async def uf_download(fid: int, request: Request):
         u = await conn.fetchrow("SELECT username,uid FROM ag_users WHERE id=$1", uid)
         r = await conn.fetchrow("SELECT * FROM ag_user_files WHERE id=$1 AND user_id=$2 AND revoked=FALSE", fid, uid)
         if not r or not u: return JSONResponse({"error": "Not found"}, status_code=404)
+        if r["view_only"]: return JSONResponse({"error": "This file is view-only. Open it in the secure viewer."}, status_code=403)
         if r["dl"] >= r["max_dl"]: return JSONResponse({"error": "Download limit reached. Contact support."}, status_code=403)
         path = _os.path.join(PRIV_DIR, _os.path.basename(r["stored"]))
         if not _os.path.exists(path): return JSONResponse({"error": "File missing"}, status_code=404)
@@ -2286,6 +2291,115 @@ async def uf_download(fid: int, request: Request):
             return Response(buf.getvalue(), media_type="application/zip", headers=hdr)
         except Exception: pass
     return FileResponse(path, media_type="application/octet-stream", headers=hdr)
+
+
+# ── SECURE VIEWER: view-only PDF/images. Pages are rendered on the server with the member's name, ID and time burned
+#    into the pixels, so the file itself never reaches the browser. Photos/screenshots stay traceable to the member. ──
+_VIEW_EXT = {"pdf", "png", "jpg", "jpeg", "webp"}
+_VIEW_SESS = {}  # session token -> (user_id, file_id, expires)
+_VIEW_MAX_PAGES = 400
+
+def _view_new_session(uid, fid):
+    now = time.time()
+    for k in [k for k, v in _VIEW_SESS.items() if v[2] < now]: _VIEW_SESS.pop(k, None)
+    tok = secrets.token_urlsafe(24)
+    _VIEW_SESS[tok] = (uid, fid, now + 45 * 60)
+    return tok
+
+def _view_check(request, fid):
+    uid = _tok_uid(request)
+    v = _VIEW_SESS.get(request.headers.get("X-View-Session", ""))
+    if not v or v[0] != uid or v[1] != fid or v[2] < time.time():
+        raise HTTPException(status_code=403, detail="Viewer session ended. Reopen the file.")
+    return uid
+
+async def _view_row(conn, uid, fid):
+    await _ensure_uf(conn)
+    r = await conn.fetchrow("SELECT * FROM ag_user_files WHERE id=$1 AND user_id=$2 AND revoked=FALSE AND view_only=TRUE", fid, uid)
+    if not r: raise HTTPException(status_code=404, detail="Not found")
+    return r
+
+def _view_pages(path):
+    if path.lower().endswith(".pdf"):
+        import pymupdf as fitz
+        with fitz.open(path) as d: return min(d.page_count, _VIEW_MAX_PAGES)
+    return 1
+
+def _view_render(path, n, stamp):
+    from PIL import Image, ImageDraw, ImageFont
+    import io, math
+    if path.lower().endswith(".pdf"):
+        import pymupdf as fitz
+        with fitz.open(path) as d:
+            pg = d[n]
+            z = max(1.0, min(2.2, 1400 / max(1.0, pg.rect.width)))
+            pix = pg.get_pixmap(matrix=fitz.Matrix(z, z), alpha=False)
+            im = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    else:
+        im = Image.open(path).convert("RGB")
+        if im.width > 1600: im = im.resize((1600, int(im.height * 1600 / im.width)))
+    W, H = im.size
+    fs = max(16, W // 42)
+    try: font = ImageFont.load_default(size=fs)
+    except Exception: font = ImageFont.load_default()
+    tw = int(ImageDraw.Draw(Image.new("L", (1, 1))).textlength(stamp, font=font)) + fs * 2
+    th = fs * 3
+    tile = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    td = ImageDraw.Draw(tile)
+    td.text((fs, fs // 2), stamp, font=font, fill=(255, 255, 255, 70), stroke_width=2, stroke_fill=(255, 255, 255, 70))
+    td.text((fs, fs // 2), stamp, font=font, fill=(90, 90, 90, 120))
+    big = int(math.hypot(W, H)) + tw
+    layer = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    for y in range(0, big, th * 2):
+        for x in range(-(y // 2 % tw), big, tw):
+            layer.alpha_composite(tile, (x, y))
+    layer = layer.rotate(28, resample=Image.BICUBIC)
+    ox, oy = (big - W) // 2, (big - H) // 2
+    base = im.convert("RGBA"); base.alpha_composite(layer.crop((ox, oy, ox + W, oy + H)))
+    # corner stamp in every page (hard to crop out)
+    cd = ImageDraw.Draw(base); small = max(12, W // 70)
+    try: f2 = ImageFont.load_default(size=small)
+    except Exception: f2 = font
+    cd.text((8, H - small - 8), stamp, font=f2, fill=(120, 120, 120, 200))
+    out = io.BytesIO(); base.convert("RGB").save(out, "JPEG", quality=82)
+    return out.getvalue()
+
+@app.post("/api/me/view/{fid}/open")
+async def view_open(fid: int, request: Request):
+    uid = _tok_uid(request)
+    rate_limit(request, "viewopen", 20, 3600)
+    pool = await get_db()
+    async with pool.acquire() as conn:
+        r = await _view_row(conn, uid, fid)
+        if r["dl"] >= r["max_dl"]: return JSONResponse({"ok": False, "error": "Open limit reached. Contact support."}, status_code=403)
+        path = _os.path.join(PRIV_DIR, _os.path.basename(r["stored"]))
+        if not _os.path.exists(path): return JSONResponse({"ok": False, "error": "File missing"}, status_code=404)
+        try: pages = await asyncio.to_thread(_view_pages, path)
+        except Exception: return JSONResponse({"ok": False, "error": "Could not read this file."}, status_code=422)
+        await conn.execute("UPDATE ag_user_files SET dl=dl+1,last_dl=NOW() WHERE id=$1", fid)
+        ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()[:45]
+        await conn.execute("INSERT INTO ag_file_log(file_id,user_id,ip) VALUES($1,$2,$3)", fid, uid, ip)
+        u = await conn.fetchrow("SELECT username,uid FROM ag_users WHERE id=$1", uid)
+    return {"ok": True, "pages": pages, "name": r["name"], "session": _view_new_session(uid, fid),
+            "who": f"{u['username']} · {u['uid'] or uid}"}
+
+@app.get("/api/me/view/{fid}/page/{n}")
+async def view_page(fid: int, n: int, request: Request):
+    uid = _view_check(request, fid)
+    rate_limit(request, "viewpg", 240, 600, ident=str(uid))
+    pool = await get_db()
+    async with pool.acquire() as conn:
+        r = await _view_row(conn, uid, fid)
+        u = await conn.fetchrow("SELECT username,uid FROM ag_users WHERE id=$1", uid)
+    path = _os.path.join(PRIV_DIR, _os.path.basename(r["stored"]))
+    if not _os.path.exists(path): return JSONResponse({"error": "File missing"}, status_code=404)
+    pages = await asyncio.to_thread(_view_pages, path)
+    if n < 0 or n >= pages: return JSONResponse({"error": "No such page"}, status_code=404)
+    ist = datetime.utcnow() + timedelta(hours=5, minutes=30)
+    stamp = f"{u['username']} | {u['uid'] or uid} | {ist.strftime('%d-%b-%Y %H:%M')} IST | agtechnicals.com | Private"
+    data = await asyncio.to_thread(_view_render, path, n, stamp)
+    from fastapi.responses import Response
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store, private", "Content-Disposition": "inline"})
 
 # ── CHART DATA PROXY: candles for the Pro Chart page (browser may be blocked from Binance, server is not) ──
 _KL_CACHE = {}

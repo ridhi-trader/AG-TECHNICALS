@@ -2,6 +2,7 @@ User-agent: *
 Disallow: /admin.html
 Disallow: /user-login.html
 Disallow: /user-dashboard.html
+Disallow: /secure-view
 Disallow: /uploaded_files/
 
 Allow: /

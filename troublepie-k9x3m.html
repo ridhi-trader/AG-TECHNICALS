@@ -349,7 +349,8 @@ async function verifyAdminOTP(){
           <input class="inp" id="sfUser" placeholder="Member username or User ID (e.g. AG1234 or number)">
           <input type="file" class="file-inp" id="sfFile">
           <input class="inp" id="sfNote" placeholder="Note for member (optional)">
-          <input class="inp" id="sfMax" type="number" value="5" min="1" max="100" placeholder="Max downloads">
+          <input class="inp" id="sfMax" type="number" value="5" min="1" max="100" placeholder="Max downloads (or max opens if view-only)">
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--t2,#ccc);cursor:pointer;"><input type="checkbox" id="sfView" style="margin-top:3px;"><span><b>👁 View-only (secure viewer)</b> — PDF or image only. No download. Member's name, ID and time are burned into every page, so a screenshot or phone photo is traceable. The file itself never reaches his device.</span></label>
           <button class="btn-gold" onclick="sfSend()">🔐 Send Privately</button>
           <div id="sfMsg" style="font-size:13px;"></div>
         </div>
@@ -1156,16 +1157,16 @@ async function sfLoad(){
   let d=null; try{ d=await (await adminFetch(API+'/api/admin/userfiles')).json(); }catch(e){}
   if(!d||!d.ok){ el.innerHTML='<div class="empty">Could not load.</div>'; return; }
   const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  el.innerHTML=d.files.length?d.files.map(f=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd,#222);font-size:13px;"><div style="flex:1;min-width:200px;"><b>'+esc(f.name)+'</b> → '+esc(f.username)+' <span style="color:var(--t3)">('+esc(f.uid||f.user_id)+')</span><br><span style="color:var(--t3);font-size:12px;">'+esc(f.sent)+' · '+Math.round(f.size/1024)+' KB · downloads '+f.dl+'/'+f.max_dl+(f.last?' · last '+esc(f.last):'')+(f.revoked?' · <b style="color:#f87171">REVOKED</b>':'')+'</span></div><button class="btn-out" onclick="sfAct('+f.id+',\''+(f.revoked?'restore':'revoke')+'\')">'+(f.revoked?'Restore':'Revoke')+'</button><button class="btn-out" onclick="sfAct('+f.id+',\'more\')">+3 downloads</button><button class="btn-out" onclick="if(confirm(\'Delete file for good?\'))sfAct('+f.id+',\'delete\')">Delete</button></div>').join(''):'<div class="empty">Nothing sent yet.</div>';
+  el.innerHTML=d.files.length?d.files.map(f=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--bd,#222);font-size:13px;"><div style="flex:1;min-width:200px;"><b>'+esc(f.name)+'</b>'+(f.view_only?' <span style="background:#2a2410;color:#f5c542;border-radius:6px;padding:1px 7px;font-size:11px;">👁 view-only</span>':'')+' → '+esc(f.username)+' <span style="color:var(--t3)">('+esc(f.uid||f.user_id)+')</span><br><span style="color:var(--t3);font-size:12px;">'+esc(f.sent)+' · '+Math.round(f.size/1024)+' KB · downloads '+f.dl+'/'+f.max_dl+(f.last?' · last '+esc(f.last):'')+(f.revoked?' · <b style="color:#f87171">REVOKED</b>':'')+'</span></div><button class="btn-out" onclick="sfAct('+f.id+',\''+(f.revoked?'restore':'revoke')+'\')">'+(f.revoked?'Restore':'Revoke')+'</button><button class="btn-out" onclick="sfAct('+f.id+',\'more\')">+3 downloads</button><button class="btn-out" onclick="if(confirm(\'Delete file for good?\'))sfAct('+f.id+',\'delete\')">Delete</button></div>').join(''):'<div class="empty">Nothing sent yet.</div>';
 }
 async function sfAct(id,action){ try{ await adminFetch(API+'/api/admin/userfiles/act',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action})}); }catch(e){} sfLoad(); }
 async function sfSend(){
   const m=document.getElementById('sfMsg'), f=document.getElementById('sfFile').files[0], u=document.getElementById('sfUser').value.trim();
   if(!u||!f){ m.style.color='#f87171'; m.textContent='User and file both needed.'; return; }
   m.style.color='var(--t3)'; m.textContent='Uploading…';
-  const fd=new FormData(); fd.append('file',f); fd.append('user',u); fd.append('note',document.getElementById('sfNote').value); fd.append('max_dl',document.getElementById('sfMax').value||5);
+  const fd=new FormData(); fd.append('file',f); fd.append('user',u); fd.append('note',document.getElementById('sfNote').value); fd.append('max_dl',document.getElementById('sfMax').value||5); fd.append('view_only',document.getElementById('sfView').checked?'1':'0');
   let d=null; try{ d=await (await adminFetch(API+'/api/admin/userfiles/send',{method:'POST',body:fd})).json(); }catch(e){}
-  if(d&&d.ok){ m.style.color='#4ade80'; m.textContent='Sent to '+d.user+'. Only he can download.'; document.getElementById('sfFile').value=''; sfLoad(); }
+  if(d&&d.ok){ m.style.color='#4ade80'; m.textContent='Sent to '+d.user+(document.getElementById('sfView').checked?'. View-only: he can read it in the secure viewer, not download.':'. Only he can download.'); document.getElementById('sfFile').value=''; sfLoad(); }
   else{ m.style.color='#f87171'; m.textContent=(d&&d.error)||'Failed. Login again and retry.'; }
 }
 async function vsLoad(days){

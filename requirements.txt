@@ -8,3 +8,5 @@ asyncpg
 passlib[bcrypt]
 python-jose[cryptography]
 emails
+pymupdf
+pillow

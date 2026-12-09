@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Secure Viewer — AG Technicals</title>
+<style>
+  :root{color-scheme:dark}
+  html,body{margin:0;background:#07070a;color:#eee;font-family:system-ui,Segoe UI,Roboto,sans-serif;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  header{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:space-between;
+    padding:10px 16px;background:rgba(10,10,14,.96);border-bottom:1px solid #222;font-size:13px}
+  header b{color:#f5c542}
+  #pages{max-width:980px;margin:0 auto;padding:16px 10px 60px}
+  canvas{display:block;width:100%;height:auto;margin:0 auto 14px;background:#fff;border-radius:6px;pointer-events:none}
+  #msg{max-width:560px;margin:70px auto;text-align:center;padding:0 20px;line-height:1.6;color:#bbb}
+  #shield{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:#07070a;
+    text-align:center;font-size:16px;color:#bbb;padding:30px}
+  body.hide #shield{display:flex}
+  body.hide #pages{visibility:hidden}
+  #wm{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+  #wm span{position:absolute;white-space:nowrap;font-size:15px;font-weight:600;color:rgba(255,255,255,.16);
+    text-shadow:0 0 2px rgba(0,0,0,.6);transform:rotate(-24deg)}
+  @media print{html,body{display:none!important}}
+</style>
+</head>
+<body>
+<header><div><b>AG Technicals</b> · <span id="nm">Secure viewer</span></div><div id="who" style="color:#888"></div></header>
+<div id="msg">Loading…</div>
+<div id="pages"></div>
+<div id="wm"></div>
+<div id="shield">Content hidden while this window is not in focus.<br>Click here to continue.</div>
+<script>
+(function(){
+  var qs=new URLSearchParams(location.search), fid=parseInt(qs.get('f'),10);
+  var user={}; try{ user=JSON.parse(localStorage.getItem('ag_user'))||{}; }catch(e){}
+  var msg=document.getElementById('msg'), box=document.getElementById('pages');
+  function fail(t){ msg.style.display='block'; msg.textContent=t; }
+  if(!user.token){ location.href='/user-login'; return; }
+  if(!fid){ fail('No file selected.'); return; }
+
+  /* deterrents: they do not stop a phone camera, the burned-in name does the real work */
+  function stop(e){ e.preventDefault(); return false; }
+  ['contextmenu','dragstart','selectstart','copy','cut'].forEach(function(t){ document.addEventListener(t,stop); });
+  document.addEventListener('keydown',function(e){
+    var k=(e.key||'').toLowerCase();
+    if(e.key==='PrintScreen'||e.key==='F12'||((e.ctrlKey||e.metaKey)&&['p','s','c','a','u','x'].indexOf(k)>-1)||(e.ctrlKey&&e.shiftKey&&['i','j','c','s'].indexOf(k)>-1)){
+      e.preventDefault(); hide(); clip();
+    }
+  });
+  document.addEventListener('keyup',function(e){ if(e.key==='PrintScreen'){ clip(); hide(); } });
+  function clip(){ try{ var p=navigator.clipboard.writeText('Protected content'); if(p&&p.catch) p.catch(function(){}); }catch(_){} }
+  function hide(){ document.body.classList.add('hide'); }
+  function show(){ if(document.hasFocus()&&!document.hidden) document.body.classList.remove('hide'); }
+  document.addEventListener('visibilitychange',function(){ document.hidden?hide():show(); });
+  window.addEventListener('blur',hide); window.addEventListener('focus',show);
+  document.getElementById('shield').addEventListener('click',function(){ window.focus(); document.body.classList.remove('hide'); });
+
+  var WHO='';
+  function watermark(){
+    var wm=document.getElementById('wm'); wm.innerHTML='';
+    var t=WHO+'  ·  '+new Date().toLocaleString('en-IN',{hour12:false});
+    for(var y=-40;y<innerHeight+120;y+=110) for(var x=-200;x<innerWidth+200;x+=Math.max(300,t.length*8.5)){
+      var s=document.createElement('span'); s.textContent=t; s.style.left=x+(y/110%2?150:0)+'px'; s.style.top=y+'px'; wm.appendChild(s);
+    }
+  }
+  setInterval(function(){ if(WHO) watermark(); },30000); addEventListener('resize',function(){ if(WHO) watermark(); });
+
+  var H={'X-User-Token':user.token};
+  fetch('/api/me/view/'+fid+'/open',{method:'POST',headers:H}).then(function(r){return r.json().then(function(j){j._s=r.status;return j;});}).then(function(j){
+    if(!j.ok){ fail(j.error||j.detail||'Could not open this file.'); return; }
+    msg.style.display='none'; WHO=j.who; document.getElementById('who').textContent=j.who; document.getElementById('nm').textContent=j.name; watermark();
+    var vh={'X-User-Token':user.token,'X-View-Session':j.session}, i=0;
+    function next(){
+      if(i>=j.pages) return;
+      var n=i++;
+      fetch('/api/me/view/'+fid+'/page/'+n,{headers:vh}).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){
+        var url=URL.createObjectURL(b), im=new Image();
+        im.onload=function(){ var c=document.createElement('canvas'); c.width=im.naturalWidth; c.height=im.naturalHeight; c.getContext('2d').drawImage(im,0,0); URL.revokeObjectURL(url); box.appendChild(c); next(); };
+        im.src=url;
+      }).catch(function(){ if(!box.children.length) fail('Session ended. Please reopen the file from your dashboard.'); });
+    }
+    next();
+  }).catch(function(){ fail('Network problem. Please try again.'); });
+})();
+</script>
+</body>
+</html>

@@ -41,7 +41,7 @@ html[data-theme="crystal"] body{
     radial-gradient(800px 560px at 96% 4%,rgba(245,197,66,.13),transparent 60%),
     radial-gradient(900px 700px at 50% 108%,rgba(201,150,12,.14),transparent 60%),
     #050505 !important;
-  background-attachment:fixed !important;
+  background-attachment:scroll !important;
 }
 html[data-theme="crystal"] #siteLogo,html[data-theme="crystal"] #siteLogoFooter{border-radius:50%;}
 html[data-theme="crystal"] #heroCanvas,html[data-theme="crystal"] #bgAnim{opacity:.55;}
@@ -102,7 +102,7 @@ html[data-theme="clay"] body{
     radial-gradient(780px 560px at 100% 8%,rgba(201,150,12,.10),transparent 62%),
     radial-gradient(800px 600px at 40% 110%,rgba(245,197,66,.06),transparent 62%),
     #0c0a06 !important;
-  background-attachment:fixed !important;
+  background-attachment:scroll !important;
 }
 html[data-theme="clay"] #heroCanvas,html[data-theme="clay"] #bgAnim{opacity:.4;}
 html[data-theme="clay"] #siteLogo,html[data-theme="clay"] #siteLogoFooter{border-radius:50%;}
@@ -119,8 +119,7 @@ html[data-theme="clay"] :is(.card,.prod-btn,.prod-card,.feat-card,.exp-card,.wd-
 }
 /* header and popups */
 html[data-theme="clay"] nav,html[data-theme="clay"] header.nav{
-  background:rgba(12,10,6,.9) !important;border-bottom:0 !important;box-shadow:0 10px 26px rgba(0,0,0,.5);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  background:rgba(12,10,6,.97) !important;border-bottom:0 !important;box-shadow:0 10px 26px rgba(0,0,0,.5);
 }
 html[data-theme="clay"] :is(#ag-theme-pop,#ag-lang-pop,#ag-assistant-panel){
   background:linear-gradient(145deg,#2b2513,#1a160b) !important;border:0 !important;border-radius:22px !important;
@@ -159,7 +158,7 @@ html[data-theme="pro"] body{
     radial-gradient(900px 520px at 50% -8%,rgba(245,197,66,.17),transparent 65%),
     radial-gradient(700px 480px at 100% 30%,rgba(201,150,12,.08),transparent 65%),
     #050505 !important;
-  background-attachment:fixed !important;
+  background-attachment:scroll !important;
 }
 html[data-theme="pro"] #siteLogo,html[data-theme="pro"] #siteLogoFooter{border-radius:50%;}
 /* glass cards with gold hairline */
@@ -167,7 +166,6 @@ html[data-theme="pro"] :is(.card,.concept-card,.exp-card,.hl-card,.guide-card,.f
   background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.018)) !important;
   border:1px solid rgba(245,197,66,.22) !important;border-radius:14px !important;
   box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10) !important;
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
 }
 /* feature / pricing / product cards: gradient glow border */
@@ -207,8 +205,5 @@ html[data-theme="pro"]{scrollbar-color:rgba(245,197,66,.4) transparent;}
   html[data-theme="pro"] #prodGrid{grid-auto-flow:dense;}
   html[data-theme="pro"] #prodGrid>.prod-card:nth-child(1){grid-column:span 2;grid-row:span 2;}
   html[data-theme="pro"] #prodGrid>.prod-card:nth-child(7){grid-column:span 2;}
-}
-@media(max-width:600px){
-  html[data-theme="pro"] :is(.card,.concept-card,.exp-card,.hl-card,.guide-card,.form-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.subbox,.mem,.o,.gc){-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
 }
 @media(prefers-reduced-motion:reduce){html[data-theme="pro"] *{transition:none !important;}}

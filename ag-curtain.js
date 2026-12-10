@@ -1,19 +1,22 @@
-/* AG welcome curtain: a real-looking gold-black silk curtain (WebGL shader: pleats, soft light, silk sheen).
+/* AG welcome curtain (about 5 s: closed 3.4 s, opens 1.3 s): a real-looking gold-black silk curtain (WebGL shader: pleats, soft light, silk sheen).
    Shows "Welcome to AG Technicals", then the drapes gather to the sides and the whole thing removes itself (~3 s).
-   Home page only, once per browser session. Skipped for "reduce motion". Falls back to a CSS curtain without WebGL. */
+   Home page only, once per browser session. Falls back to a CSS curtain without WebGL. */
 (function () {
   try {
     if (location.pathname !== '/' && !/^\/index(\.html)?$/.test(location.pathname)) return;
     if (sessionStorage.getItem('ag_curtain') && !/agc=/.test(location.hash)) return;
     sessionStorage.setItem('ag_curtain', '1');
   } catch (e) {}
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  
+  var OPEN_AT = 3.4, OPEN_DUR = 1.3, END_AT = 4.95;
 
-  var OPEN_AT = 1.6, OPEN_DUR = 1.05, END_AT = 3.0;
+  window._agcBusy = true;
+  function agcFree() { if (!window._agcBusy) return; window._agcBusy = false; try { window.dispatchEvent(new Event('agc-done')); } catch (e) {} }
+  setTimeout(agcFree, 6500);
 
   var css = '#agc{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:transparent}' +
   '#agc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}' +
-  '#agc .t{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 16px;opacity:0;animation:agcT 1.75s ease forwards}' +
+  '#agc .t{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 16px;opacity:0;animation:agcT 3.3s ease forwards}' +
   '#agc .t small{letter-spacing:.5em;font:600 clamp(11px,1.6vw,16px)/1 Inter,system-ui,sans-serif;color:#f5e3a1;text-transform:uppercase;margin-bottom:14px;text-shadow:0 2px 12px #000}' +
   '#agc .t b{font:800 clamp(30px,7vw,84px)/1.05 "Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:.02em;color:#f7cf52;text-shadow:0 0 30px rgba(245,197,66,.6),0 3px 0 #6b4d06,0 10px 30px #000}' +
   '#agc .t i{display:block;width:min(260px,50vw);height:2px;margin-top:20px;background:linear-gradient(90deg,transparent,#f5c542,transparent)}' +
@@ -87,7 +90,7 @@
 
   var t0 = performance.now(), done = false, fixT = /agc=([\d.]+)/.exec(location.hash); fixT = fixT ? parseFloat(fixT[1]) : null;   // #agc=1.2 freezes one frame (preview)
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-  function end() { if (done) return; done = true; box.remove(); st.remove(); }
+  function end() { agcFree(); if (done) return; done = true; box.remove(); st.remove(); }
   box.addEventListener('click', function () { box.classList.add('out'); setTimeout(end, 380); });   // tap to skip
   function frame(now) {
     if (done) return;
@@ -105,11 +108,11 @@
   /* simple CSS drapes when WebGL is not available */
   function cssFallback() {
     st.textContent = css + '#agc .p{position:absolute;top:0;bottom:0;width:50.5%;background:linear-gradient(180deg,rgba(255,226,140,.2),transparent 40%,rgba(0,0,0,.5)),repeating-linear-gradient(90deg,#070502 0,#1b1405 2.2%,#4a380d 4.4%,#8a6a14 5.6%,#4a380d 6.8%,#1b1405 9%,#070502 11.5%)}' +
-      '#agc .l{left:0;border-right:3px solid #f5c542;animation:agcL 1.05s cubic-bezier(.77,0,.18,1) 1.6s forwards}#agc .r{right:0;border-left:3px solid #f5c542;animation:agcR 1.05s cubic-bezier(.77,0,.18,1) 1.6s forwards}' +
+      '#agc .l{left:0;border-right:3px solid #f5c542;animation:agcL 1.3s cubic-bezier(.77,0,.18,1) 3.4s forwards}#agc .r{right:0;border-left:3px solid #f5c542;animation:agcR 1.3s cubic-bezier(.77,0,.18,1) 3.4s forwards}' +
       '@keyframes agcL{to{transform:translateX(-102%)}}@keyframes agcR{to{transform:translateX(102%)}}';
     (document.head || document.documentElement).appendChild(st);
     box.innerHTML = '<div class="p l"></div><div class="p r"></div>'; box.appendChild(txt);
     (document.body || document.documentElement).appendChild(box);
-    setTimeout(function () { box.remove(); st.remove(); }, 3000);
+    setTimeout(function () { agcFree(); box.remove(); st.remove(); }, 5000);
   }
 })();

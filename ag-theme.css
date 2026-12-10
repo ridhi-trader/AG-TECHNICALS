@@ -202,6 +202,32 @@ html[data-theme="clay"] .nav-burger{
   html[data-theme="clay"] .nav-links a{display:flex !important;justify-content:center;padding:14px 18px !important;font-size:16px !important;}
 }
 
+/* CLAY: FAQ accordion */
+html[data-theme="clay"] .faq-item{
+  background:linear-gradient(145deg,#2b2513,#1a160b) !important;border:0 !important;border-radius:26px !important;
+  box-shadow:10px 10px 22px rgba(0,0,0,.55),-6px -6px 15px rgba(255,255,255,.045),inset 4px 4px 9px rgba(255,255,255,.08),inset -5px -5px 11px rgba(0,0,0,.32) !important;
+  transition:transform .25s ease,box-shadow .25s ease !important;
+}
+html[data-theme="clay"] .faq-item:hover{transform:translateY(-3px);box-shadow:13px 16px 28px rgba(0,0,0,.62),-6px -6px 16px rgba(255,255,255,.06),inset 4px 4px 10px rgba(255,255,255,.11),inset -5px -5px 11px rgba(0,0,0,.3) !important;}
+html[data-theme="clay"] .faq-item.open{
+  background:linear-gradient(145deg,#33291a,#1b160b) !important;
+  box-shadow:inset 6px 6px 14px rgba(0,0,0,.6),inset -4px -4px 10px rgba(255,255,255,.06),0 0 0 2px rgba(245,197,66,.35) !important;transform:none;
+}
+html[data-theme="clay"] .faq-q{padding:20px 26px !important;}
+html[data-theme="clay"] .faq-arrow{
+  display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(145deg,#322b15,#1b170c);box-shadow:3px 3px 7px rgba(0,0,0,.55),-2px -2px 6px rgba(255,255,255,.05),inset 1px 1px 3px rgba(255,255,255,.1);
+}
+html[data-theme="clay"] .faq-a{border-top:0 !important;padding:6px 26px 22px !important;}
+
+/* CLAY: news column + idea box */
+html[data-theme="clay"] :is(.news-col,#ideas > div){
+  background:linear-gradient(145deg,#2b2513,#1a160b) !important;border:0 !important;border-radius:30px !important;
+  box-shadow:14px 14px 30px rgba(0,0,0,.62),-9px -9px 22px rgba(255,255,255,.05),inset 5px 5px 11px rgba(255,255,255,.09),inset -7px -7px 15px rgba(0,0,0,.34) !important;
+}
+html[data-theme="clay"] #ideas > div{padding:34px 30px !important;}
+html[data-theme="clay"] .news-col{padding:28px !important;}
+
 /* ═══ AG PRO theme ═══ Dark OLED base + glass cards with gold hairline + gradient-border cards + Bento layout + spotlight hover + gold aurora.
    Colours stay the AG black and gold. */
 html[data-theme="pro"]{--bg:#050505;--dark:#050505;--d2:#08080a;--d3:#0b0b0d;--card:#0c0c0e;--border:rgba(255,255,255,.10);--muted:#b4b2ab;--t3:#b4b2ab;background:#050505;}

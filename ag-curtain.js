@@ -107,7 +107,7 @@
   box.appendChild(cc); box.appendChild(txt);
   (document.body || document.documentElement).appendChild(box);
 
-  var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  var dpr = 1;   // full-res not needed for soft silk; keeps weak GPUs smooth
   function size() { cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); gl.viewport(0, 0, cv.width, cv.height); }
   size();
 

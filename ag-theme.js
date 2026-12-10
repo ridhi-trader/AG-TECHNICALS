@@ -11,7 +11,7 @@
     ['light', '☀️', 'Light', 'Soft white'],
     ['sun', '🔆', 'Sunlight', 'High contrast, readable outdoors']
   ];
-  function get() { try { return localStorage.getItem('ag_theme') || 'clay'; } catch (e) { return 'clay'; } }
+  function get() { try { return localStorage.getItem('ag_theme') || 'pro'; } catch (e) { return 'pro'; } }
   function resolve(t) {
     if (t === 'auto') { try { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; } }
     return t;

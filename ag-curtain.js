@@ -1,11 +1,12 @@
-/* AG welcome curtain (about 5 s: closed 3.4 s, opens 1.3 s): a real-looking gold-black silk curtain (WebGL shader: pleats, soft light, silk sheen).
+/* AG welcome curtain (about 5 s: closed 3.4 s, opens 1.3 s). Curved tied-back drapes, scalloped valance, tiny candles floating on it. Shows on every refresh / fresh visit.: a real-looking gold-black silk curtain (WebGL shader: pleats, soft light, silk sheen).
    Shows "Welcome to AG Technicals", then the drapes gather to the sides and the whole thing removes itself (~3 s).
-   Home page only, once per browser session. Falls back to a CSS curtain without WebGL. */
+   Falls back to a CSS curtain without WebGL. */
 (function () {
   try {
     if (location.pathname !== '/' && !/^\/index(\.html)?$/.test(location.pathname)) return;
-    if (sessionStorage.getItem('ag_curtain') && !/agc=/.test(location.hash)) return;
-    sessionStorage.setItem('ag_curtain', '1');
+    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0], internal = false;
+    try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e2) {}
+    if (internal && !(nav && nav.type === 'reload') && !/agc=/.test(location.hash)) return;   // refresh or new visit: show. Clicking back to Home from another page: skip
   } catch (e) {}
   
   var OPEN_AT = 3.4, OPEN_DUR = 1.3, END_AT = 4.95;
@@ -16,6 +17,13 @@
 
   var css = '#agc{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:transparent}' +
   '#agc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}' +
+  '#agc .cc{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;animation:agcFd .9s ease 3.2s forwards}' +
+  '#agc .cc i{position:absolute;bottom:-60px;display:block;animation:agcUp var(--d) linear var(--dl) infinite}' +
+  '#agc .cc b{display:block;position:relative;width:var(--w);height:var(--h);border-radius:999px;background:radial-gradient(circle at 34% 26%,#fff6cf,var(--c) 52%,#6d4c08);box-shadow:0 0 14px rgba(245,197,66,.55),inset -2px -3px 5px rgba(80,50,0,.45);animation:agcSw var(--sd) ease-in-out var(--dl) infinite alternate}' +
+  '#agc .cc b::before{content:"";position:absolute;left:50%;top:-45%;bottom:-45%;width:2px;margin-left:-1px;background:var(--c);border-radius:2px;z-index:-1;opacity:.85}' +
+  '@keyframes agcUp{from{transform:translateY(0)}to{transform:translateY(-118vh)}}' +
+  '@keyframes agcSw{from{transform:translateX(-14px) rotate(-14deg)}to{transform:translateX(14px) rotate(14deg)}}' +
+  '@keyframes agcFd{to{opacity:0}}' +
   '#agc .t{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 16px;opacity:0;animation:agcT 3.3s ease forwards}' +
   '#agc .t small{letter-spacing:.5em;font:600 clamp(11px,1.6vw,16px)/1 Inter,system-ui,sans-serif;color:#f5e3a1;text-transform:uppercase;margin-bottom:14px;text-shadow:0 2px 12px #000}' +
   '#agc .t b{font:800 clamp(30px,7vw,84px)/1.05 "Space Grotesk",Inter,system-ui,sans-serif;letter-spacing:.02em;color:#f7cf52;text-shadow:0 0 30px rgba(245,197,66,.6),0 3px 0 #6b4d06,0 10px 30px #000}' +
@@ -34,7 +42,13 @@
   '  return amp*h;}',
   'void main(){',
   '  vec2 q=gl_FragCoord.xy/res;float x=q.x,v=q.y;',
-  '  float e=mix(.505,.075,p);',                                    // each panel gathers toward its own side
+  '  float cv=2.*v-1.;float e=mix(.52,.075,p)+p*.12*cv*cv+(1.-p)*.012*sin(v*7.+t*.6);',   // tied-back curve: pulled in at the middle, flaring at top and bottom
+  '  float vb=.905-.032*abs(sin(x*15.708));',                      // scalloped valance (swag) across the top
+  '  if(v>vb){float ph2=x*6.2831*13.;float nx2=-cos(ph2)*.42+.2*sin(x*31.+v*9.);vec3 n2=normalize(vec3(nx2,-.25,1.));',
+  '    float dd=max(dot(n2,normalize(vec3(-.35,.55,.75))),0.);float sp2=pow(max(dot(n2,normalize(vec3(-.35,.55,.75)+vec3(0.,0.,1.))),0.),38.);',
+  '    vec3 c2=vec3(.36,.24,.05)*(.2+1.35*dd)+vec3(1.,.86,.45)*sp2*.7;',
+  '    c2=mix(c2,vec3(1.,.82,.3)*(.7+.4*sp2),smoothstep(vb+.012,vb,v)*.9);',   // gold trim along the scallop edge
+  '    c2*=.75+.25*smoothstep(1.,.9,v);gl_FragColor=vec4(c2,1.);return;}',
   '  bool left=x<.5;float s=left?x:1.-x;',
   '  if(s>e){discard;}',
   '  float u=s/e;',
@@ -65,7 +79,7 @@
   var txt = document.createElement('div'); txt.className = 't';
   txt.innerHTML = '<small>Welcome to</small><b>AG TECHNICALS</b><i></i>';
 
-  var gl = null;
+  var D2 = document, gl = null;
   try { gl = cv.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true }); } catch (e) {}
   if (!gl) { cssFallback(); return; }
 
@@ -81,7 +95,15 @@
   var uRes = gl.getUniformLocation(pr, 'res'), uT = gl.getUniformLocation(pr, 't'), uP = gl.getUniformLocation(pr, 'p');
 
   (document.head || document.documentElement).appendChild(st);
-  box.appendChild(cv); box.appendChild(txt);
+  box.appendChild(cv);
+  var cc = D2.createElement('div'); cc.className = 'cc';
+  for (var k = 0; k < 20; k++) {
+    var i2 = D2.createElement('i'), b2 = D2.createElement('b'), w = 7 + Math.random() * 7, cols = ['#f5c542', '#e8b030', '#ffdf85', '#c98f12'];
+    i2.style.cssText = 'left:' + (3 + Math.random() * 94).toFixed(1) + '%;--d:' + (6 + Math.random() * 5).toFixed(1) + 's;--dl:-' + (Math.random() * 9).toFixed(1) + 's';
+    b2.style.cssText = '--w:' + w.toFixed(1) + 'px;--h:' + (w * (1.4 + Math.random() * 1.3)).toFixed(1) + 'px;--c:' + cols[k % 4] + ';--sd:' + (1.6 + Math.random() * 1.8).toFixed(1) + 's;--dl:-' + (Math.random() * 3).toFixed(1) + 's';
+    i2.appendChild(b2); cc.appendChild(i2);
+  }
+  box.appendChild(cc); box.appendChild(txt);
   (document.body || document.documentElement).appendChild(box);
 
   var dpr = Math.min(window.devicePixelRatio || 1, 1.5);

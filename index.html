@@ -24,6 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://s3.tradingview.com" crossorigin>
 <link rel="dns-prefetch" href="https://s.tradingview.com">
+<link rel="preload" as="script" href="https://s3.tradingview.com/tv.js">
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap"></noscript>
@@ -342,6 +343,7 @@ footer{background:#000;border-top:1px solid #262626;padding:32px 48px;display:fl
   .news-grid{grid-template-columns:1fr;} footer{padding:24px 20px;} .divider{margin:0 20px;}
 }
 @media(max-width:560px){.prod-grid{grid-template-columns:1fr !important;}}
+#tradingview_chart:empty::before{content:"Loading live chart...";display:block;text-align:center;padding-top:150px;color:#b8b3a6;font-size:13px;letter-spacing:.4px}
 </style>
 
 <style>
@@ -1352,16 +1354,21 @@ window._loadTVWidget = loadTVWidget;
 // Load the heavy TradingView script only when the chart area is about to be seen
 (function(){
   var started=false;
+  var ready=false;
+  function initWidget(){ if(ready && !window._agcBusy && !window.__tvInit){ window.__tvInit=true; loadTVWidget('BINANCE:BTCUSDT'); } }
   function loadTV(){
     if(started) return;
-    if(window._agcBusy){ window.addEventListener('agc-done',loadTV,{once:true}); return; }   // wait for the welcome curtain so it stays smooth
     started=true;
+    // download the chart script right away (network only, runs in parallel with the curtain)...
     var sc=document.createElement('script');
     sc.src='https://s3.tradingview.com/tv.js';
-    sc.onload=function(){ loadTVWidget('BINANCE:BTCUSDT'); };
+    sc.onload=function(){ ready=true; initWidget(); };
     document.head.appendChild(sc);
+    // ...but build the chart (heavy on the main thread) only after the curtain is gone
+    if(window._agcBusy) window.addEventListener('agc-done',initWidget,{once:true});
   }
   window._ensureTV=loadTV;
+  if(document.readyState!=='loading') loadTV(); else document.addEventListener('DOMContentLoaded',loadTV);
   var box=document.getElementById('tradingview_chart');
   if(box && 'IntersectionObserver' in window){
     var io=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ io.disconnect(); loadTV(); } },{rootMargin:'400px'});

@@ -24,7 +24,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://s3.tradingview.com" crossorigin>
 <link rel="dns-prefetch" href="https://s.tradingview.com">
-<link rel="preload" as="script" href="https://s3.tradingview.com/tv.js">
 <link rel="preconnect" href="https://res.cloudinary.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap"></noscript>
@@ -343,7 +342,7 @@ footer{background:#000;border-top:1px solid #262626;padding:32px 48px;display:fl
   .news-grid{grid-template-columns:1fr;} footer{padding:24px 20px;} .divider{margin:0 20px;}
 }
 @media(max-width:560px){.prod-grid{grid-template-columns:1fr !important;}}
-#tradingview_chart:empty::before{content:"Loading live chart...";display:block;text-align:center;padding-top:150px;color:#b8b3a6;font-size:13px;letter-spacing:.4px}
+
 </style>
 
 <style>
@@ -547,12 +546,13 @@ l.addEventListener('click',function(e){if(e.target.closest('a'))c();});document.
         </div>
       </div>
       <div class="tv-wrap" id="tvWrap">
-        <div id="tradingview_chart" style="height:100%;width:100%;display:block;"></div>
+        <iframe id="fastChart" title="Live chart" src="/chart?embed=1&amp;s=BTCUSDT&amp;tf=1h" loading="eager" style="width:100%;height:100%;border:0;display:block;background:#0a0a0a;"></iframe>
+        <div id="tradingview_chart" style="height:100%;width:100%;display:none;"></div>
         <iframe id="indiaChart" style="display:none;width:100%;height:100%;border:none;border-radius:10px;" src="" allowfullscreen></iframe>
       </div>
       <div class="chart-footer">
         <div class="live-badge"><div class="live-dot"></div>Live Chart</div>
-        <div class="powered"><a href="chart" style="color:#f5c542;text-decoration:none;font-weight:700;margin-right:12px;">📈 Add your own indicator →</a>Powered By TradingView</div>
+        <div class="powered"><a href="chart" style="color:#f5c542;text-decoration:none;font-weight:700;margin-right:12px;">📈 Add your own indicator →</a><span id="chartCredit">Prices: Binance &amp; Yahoo Finance</span></div>
       </div>
     </div>
   </div>
@@ -1292,7 +1292,6 @@ function switchChartTab(tab){
   const isForex = tab==='forex';
   document.getElementById('forexPanel').style.display = isForex?'block':'none';
   document.getElementById('indiaPanel').style.display = isForex?'none':'block';
-  document.getElementById('tradingview_chart').style.display = 'block';
   document.getElementById('indiaChart').style.display = 'none';
   document.getElementById('tabForex').style.cssText = isForex?'padding:6px 14px;border-radius:7px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:#f5c542;color:#000;':'padding:6px 14px;border-radius:7px;border:1px solid #262626;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--t2);';
   document.getElementById('tabIndia').style.cssText = isForex?'padding:6px 14px;border-radius:7px;border:1px solid #262626;font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--t2);':'padding:6px 14px;border-radius:7px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:#f5c542;color:#000;';
@@ -1305,7 +1304,6 @@ function loadIndiaStock(sym){
   const nseSym = sym.includes(':') ? sym : 'NSE:'+sym;
   if(window._loadTVWidget){
     // Switch to forex chart area and load NSE symbol
-    document.getElementById('tradingview_chart').style.display='block';
     document.getElementById('indiaChart').style.display='none';
     window._loadTVWidget(nseSym);
   }
@@ -1330,7 +1328,7 @@ b.addEventListener('click',function(){set(!pn.classList.contains('big'));});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&pn.classList.contains('big'))set(false);});})();
 var _tvWidget = null;
 function loadTVWidget(sym){
-  if(typeof TradingView === 'undefined'){ if(window._ensureTV) window._ensureTV(); setTimeout(function(){loadTVWidget(sym);},500); return; }
+  if(typeof TradingView === 'undefined'){ return; }
   if(_tvWidget){ try{ _tvWidget.remove(); }catch(e){} _tvWidget=null; }
   document.getElementById('tradingview_chart').innerHTML='';
   _tvWidget = new TradingView.widget({
@@ -1350,33 +1348,33 @@ function loadTVWidget(sym){
     save_image: false,
   });
 }
-window._loadTVWidget = loadTVWidget;
-// Load the heavy TradingView script only when the chart area is about to be seen
+// Router: fast built-in chart for supported symbols, TradingView (loaded only on demand) for the rest
 (function(){
-  var started=false;
-  var ready=false;
-  function initWidget(){ if(ready && !window._agcBusy && !window.__tvInit){ window.__tvInit=true; loadTVWidget('BINANCE:BTCUSDT'); } }
-  function loadTV(){
-    if(started) return;
-    started=true;
-    // download the chart script right away (network only, runs in parallel with the curtain)...
-    var sc=document.createElement('script');
-    sc.src='https://s3.tradingview.com/tv.js';
-    sc.onload=function(){ ready=true; initWidget(); };
+  var FAST={'BINANCE:BTCUSDT':'BTCUSDT','BINANCE:ETHUSDT':'ETHUSDT','BINANCE:SOLUSDT':'SOLUSDT','BINANCE:XRPUSDT':'XRPUSDT','BINANCE:BNBUSDT':'BNBUSDT','TVC:GOLD':'XAUUSDT','TVC:SILVER':'XAGUSDT','FX:EURUSD':'EURUSD','FX:GBPUSD':'GBPUSD','FX:USDJPY':'USDJPY'};
+  var fr=document.getElementById('fastChart'), tv=document.getElementById('tradingview_chart'), cr=document.getElementById('chartCredit'), tvLoading=false;
+  function loadTV(cb){
+    if(typeof TradingView!=='undefined'){ cb(); return; }
+    if(tvLoading){ setTimeout(function(){loadTV(cb);},300); return; }
+    tvLoading=true;
+    var sc=document.createElement('script'); sc.src='https://s3.tradingview.com/tv.js';
+    sc.onload=function(){ cb(); }; sc.onerror=function(){ tvLoading=false; };
     document.head.appendChild(sc);
-    // ...but build the chart (heavy on the main thread) only after the curtain is gone
-    if(window._agcBusy) window.addEventListener('agc-done',initWidget,{once:true});
   }
-  window._ensureTV=loadTV;
-  if(document.readyState!=='loading') loadTV(); else document.addEventListener('DOMContentLoaded',loadTV);
-  var box=document.getElementById('tradingview_chart');
-  if(box && 'IntersectionObserver' in window){
-    var io=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ io.disconnect(); loadTV(); } },{rootMargin:'400px'});
-    io.observe(box);
-  } else { window.addEventListener('load', loadTV); }
-  // warm up: fetch the chart script while the browser is idle, so it is ready by the time the user scrolls here
-  function warm(){ var l=document.createElement('link'); l.rel='preload'; l.as='script'; l.href='https://s3.tradingview.com/tv.js'; document.head.appendChild(l); }
-  window.addEventListener('load', function(){ if(window.requestIdleCallback) requestIdleCallback(warm,{timeout:4000}); else setTimeout(warm,2500); });
+  window._ensureTV=function(){};
+  window._loadTVWidget=function(sym){
+    var f=FAST[sym];
+    if(f && fr){
+      tv.style.display='none'; fr.style.display='block';
+      if(cr) cr.innerHTML='Prices: Binance &amp; Yahoo Finance';
+      try{ fr.contentWindow.postMessage({agChart:'sym',s:f},location.origin); }catch(e){}
+      return;
+    }
+    if(fr) fr.style.display='none';
+    tv.style.display='block';
+    if(cr) cr.innerHTML='Powered By TradingView';
+    tv.innerHTML='<div style="text-align:center;padding-top:150px;color:#b8b3a6;font-size:13px">Loading chart...</div>';
+    loadTV(function(){ loadTVWidget(sym); });
+  };
 })();
 </script>
 <script src="ag-contact.js"></script>

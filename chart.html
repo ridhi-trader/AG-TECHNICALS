@@ -12,6 +12,7 @@
 <meta property="og:image" content="https://www.agtechnicals.com/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>if(/[?&]embed=1/.test(location.search))document.documentElement.className="embed";</script>
 <style>
 :root{--bg:#000;--card:#0b0b0b;--g5:#f5c542;--t2:#d8d8d8;--t3:#bdbdbd;--border:#262626;--red:#f87171;--grn:#34d399;}
 *{box-sizing:border-box;margin:0;padding:0;}
@@ -51,6 +52,12 @@ summary{cursor:pointer;color:var(--g5);font-weight:600;}
 details code{background:#151515;padding:1px 5px;border-radius:4px;color:#fff;font-size:12px;}
 .msg{font-size:13px;margin-top:6px;min-height:18px;}
 .note{color:#8a8a8a;font-size:12px;line-height:1.6;margin-top:16px;}
+html.embed nav,html.embed h1,html.embed .sub,html.embed #symBar,html.embed .grid,html.embed .note,html.embed #symIn,html.embed #symGo,html.embed #fsBtn,html.embed .sep{display:none !important;}
+html.embed body{min-height:0;overflow:hidden;background:#0a0a0a;}
+html.embed .wrap{padding:4px 6px 0;max-width:none;}
+html.embed .bar{margin-bottom:4px;}
+html.embed #chartBox{border:0;border-radius:0;}
+html.embed #chart{height:calc(100vh - 48px);min-height:240px;}
 </style>
 </head>
 <body>
@@ -113,7 +120,9 @@ var PRESETS=[
 ];
 var st={good:null,sym:'BTCUSDT',tf:'1h',act:[],cs:null,data:[],ser:[],vol:null,main:null};
 try{var sv=JSON.parse(localStorage.getItem('ag_chart_st')||'null');if(sv){if(sv.sym)st.sym=String(sv.sym).replace(/[^A-Z0-9]/g,'').slice(0,20)||st.sym;if(sv.tf&&TFS.some(function(t){return t[0]===sv.tf;}))st.tf=sv.tf;if(Array.isArray(sv.act))st.act=sv.act.filter(function(a){return a&&typeof a.f==='string';}).slice(0,12);}}catch(e){}
-function save(){try{localStorage.setItem('ag_chart_st',JSON.stringify({sym:st.sym,tf:st.tf,act:st.act.filter(function(a){return !a.ag;})}));}catch(e){}}
+var EMB=document.documentElement.className==='embed';
+if(EMB){try{var q=new URLSearchParams(location.search),qs=(q.get('s')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20),qt=q.get('tf');if(qs.length>=5)st.sym=qs;if(qt&&TFS.some(function(t){return t[0]===qt;}))st.tf=qt;st.act=[];}catch(e){}}
+function save(){if(EMB)return;try{localStorage.setItem('ag_chart_st',JSON.stringify({sym:st.sym,tf:st.tf,act:st.act.filter(function(a){return !a.ag;})}));}catch(e){}}
 
 /* ---------- formula engine (no eval: tokens -> tree -> vector maths) ---------- */
 function V(n,fill){var a=new Array(n);for(var i=0;i<n;i++)a[i]=fill;return a;}
@@ -272,10 +281,11 @@ $('fsBtn').onclick=function(){var b=$('chartBox');if(document.fullscreenElement)
 document.addEventListener('fullscreenchange',function(){var f=!!document.fullscreenElement;$('chart').style.height=f?'100vh':'';$('fsBtn').textContent=f?'✕ Close':'⤢ Expand';});
 
 /* AG indicators pushed from admin */
-fetch('/api/config/ag_chart_inds?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+if(!EMB)fetch('/api/config/ag_chart_inds?cb='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
  if(j&&j.ok&&j.value){var a=JSON.parse(j.value);if(Array.isArray(a)){AG=a.filter(function(x){return x&&x.n&&x.f&&!x.hidden;}).slice(0,30).map(function(x){return {n:String(x.n).slice(0,24),f:String(x.f).slice(0,300),c:/^#[0-9a-f]{6}$/i.test(x.c||'')?x.c:'#f5c542',p:x.p?1:0,ag:true,note:String(x.note||'').slice(0,160),buy:safeLink(x.buy)};});agList();}}}).catch(function(){});
 
 bars();mk();renderActive();load();
+if(EMB)window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||e.data.agChart!=='sym')return;var v=String(e.data.s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20);if(v.length<5||v===st.sym)return;st.sym=v;bars();load();});
 window.__chartTest={runFormula:runFormula,compile:compile};
 })();
 </script>

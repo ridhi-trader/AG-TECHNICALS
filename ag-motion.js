@@ -3,6 +3,7 @@
   if (window.__agMotion) return; window.__agMotion = 1;
   var p = location.pathname;
   if (/admin|troublepie|secure-view/.test(p)) return;
+  try { if (window.top !== window.self) return; } catch(e) { return; }
   var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){}
 
   // inject css

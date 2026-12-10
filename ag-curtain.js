@@ -35,11 +35,11 @@
   'float H(float u,float v){',
   '  float amp=mix(1.15,.55,v);',                                   // folds flare wider toward the bottom, tight at the rod
   '  float ph=u*6.2831*4.6+.9*sin(u*2.4+v*1.9)+.8*sin(u*3.1+1.7+v*.8)+.45*sin(u*7.3+v*2.3)+.5*sin(v*2.2+t*.7+u*1.3)*(.4+p);',
-  '  float h=sin(ph)+.16*sin(ph*2.1+1.1)+.07*sin(ph*5.3+v*3.);',
+  '  float h=sin(ph)+.16*sin(ph*2.1+1.1)+.02*sin(ph*5.3+v*3.);',
   '  return amp*h;}',
   'void main(){',
   '  vec2 q=gl_FragCoord.xy/res;float x=q.x,v=q.y;',
-  '  float cv=2.*v-1.;float e=mix(.52,.075,p)+p*.12*cv*cv+(1.-p)*.012*sin(v*7.+t*.6);',   // tied-back curve: pulled in at the middle, flaring at top and bottom
+  '  float cv=2.*v-1.;float e=mix(.52,.075,p)+p*(.2*pow(v,1.6)-.06)+(1.-p)*.012*sin(v*7.+t*.6);e=max(e,.02);',   // tied-back curve: pulled in at the middle, flaring at top and bottom
   '  float vb=.905-.032*abs(sin(x*15.708));',                      // scalloped valance (swag) across the top
   '  if(v>vb){float ph2=x*6.2831*13.;float nx2=-cos(ph2)*.42+.2*sin(x*31.+v*9.);vec3 n2=normalize(vec3(nx2,-.25,1.));',
   '    float dd=max(dot(n2,normalize(vec3(-.35,.55,.75))),0.);float sp2=pow(max(dot(n2,normalize(vec3(-.35,.55,.75)+vec3(0.,0.,1.))),0.),38.);',
@@ -60,11 +60,12 @@
   '  float ao=.35+.65*clamp(h*.4+.5,0.,1.);ao*=ao*1.25;',                        // deep valleys between folds
   // anisotropic satin sheen (Kajiya-Kay): thread runs vertically, so highlights stretch along the fold
   '  vec3 T=normalize(vec3(0.,1.,0.)-n*n.y);float th=dot(T,Hh);float sT=sqrt(max(1.-th*th,0.));',
-  '  float sat=(pow(sT,16.)*.22+pow(sT,90.)*.8)*smoothstep(0.,.35,diff);',
+  '  float sat=(pow(sT,7.)*.42+pow(sT,34.)*.6)*smoothstep(0.,.35,diff);',
   '  float sheen=pow(1.-abs(n.x)*.9,6.)*.5;',
   '  vec3 sh=vec3(.045,.027,.004),mid=vec3(.58,.37,.07),hi=vec3(1.,.9,.62);',    // bronze shadow, gold mid, champagne highlight
-  '  vec3 col=mix(sh,mid,clamp(diff*ao*.95,0.,1.))+hi*sat*(.35+.65*ao)+vec3(.93,.68,.14)*sheen*diff*.7;',
-  '  float wv=fract(sin(floor(gl_FragCoord.x)*12.9898)*43758.5453);col*=.95+.1*wv;',  // fine thread weave
+  '  vec3 col=mix(sh,mid,clamp(diff*ao*.95,0.,1.))+hi*sat*(.3+.7*ao)+vec3(.93,.68,.14)*sheen*diff*.7;',
+  '  col+=vec3(.95,.72,.25)*.11*smoothstep(.1,.9,.5+.5*n.x*(left?-1.:1.)*6.)*ao;',
+  '  float wv=fract(sin(floor(gl_FragCoord.x)*12.9898)*43758.5453);col*=.985+.03*wv;',  // fine thread weave
   '  col*=.5+.5*smoothstep(1.,.5,v)+.12;',                                       // darker under the rod, stage light spills lower
   '  col*=.78+.22*smoothstep(0.,.3,v);',                                         // floor shadow
   '  float trim=smoothstep(.985,1.,u);',                            // gold edge on the leading side

@@ -228,6 +228,29 @@ html[data-theme="clay"] :is(.news-col,#ideas > div){
 html[data-theme="clay"] #ideas > div{padding:34px 30px !important;}
 html[data-theme="clay"] .news-col{padding:28px !important;}
 
+/* CLAY: risk disclaimer + footer */
+html[data-theme="clay"] .disclaimer-box{
+  background:linear-gradient(145deg,#2c2113,#1a130a) !important;border:0 !important;border-radius:28px !important;
+  box-shadow:12px 12px 26px rgba(0,0,0,.6),-7px -7px 18px rgba(255,255,255,.04),inset 4px 4px 9px rgba(255,255,255,.07),inset -5px -5px 11px rgba(0,0,0,.35),inset 0 3px 0 rgba(231,76,60,.75) !important;
+}
+html[data-theme="clay"] :is(footer,#ag-site-footer){
+  background:linear-gradient(160deg,#2a2412,#14110a) !important;border:0 !important;border-radius:40px 40px 0 0 !important;margin-top:18px;
+  box-shadow:0 -14px 30px rgba(0,0,0,.55),inset 0 3px 0 rgba(255,255,255,.07),inset 0 8px 16px rgba(255,255,255,.03) !important;
+}
+html[data-theme="clay"] :is(.f-links,.ag-f-links){gap:10px !important;}
+html[data-theme="clay"] :is(.f-links a,.ag-f-links a,a#ag-footer-support){
+  display:inline-flex;padding:8px 16px;border-radius:999px;color:#d8d2c0 !important;
+  background:linear-gradient(145deg,#322b15,#1b170c);
+  box-shadow:4px 4px 9px rgba(0,0,0,.5),-3px -3px 7px rgba(255,255,255,.045),inset 1px 1px 3px rgba(255,255,255,.1),inset -2px -2px 5px rgba(0,0,0,.3);
+  transition:transform .2s ease,color .2s ease,box-shadow .2s ease !important;
+}
+html[data-theme="clay"] :is(.f-links a,.ag-f-links a,a#ag-footer-support):hover{transform:translateY(-2px);color:#f5c542 !important;}
+html[data-theme="clay"] :is(.f-links a,.ag-f-links a,a#ag-footer-support):active{transform:none;background:#0f0d07;box-shadow:inset 4px 4px 9px rgba(0,0,0,.65),inset -2px -2px 6px rgba(255,255,255,.05);}
+html[data-theme="clay"] #ag-footer-pw a{
+  background:linear-gradient(145deg,#2f2815,#18140b) !important;border:0 !important;border-radius:999px !important;
+  box-shadow:10px 10px 22px rgba(0,0,0,.6),-6px -6px 16px rgba(255,255,255,.05),inset 3px 3px 8px rgba(255,255,255,.1),inset -5px -5px 10px rgba(0,0,0,.35) !important;
+}
+
 /* ═══ AG PRO theme ═══ Dark OLED base + glass cards with gold hairline + gradient-border cards + Bento layout + spotlight hover + gold aurora.
    Colours stay the AG black and gold. */
 html[data-theme="pro"]{--bg:#050505;--dark:#050505;--d2:#08080a;--d3:#0b0b0d;--card:#0c0c0e;--border:rgba(255,255,255,.10);--muted:#b4b2ab;--t3:#b4b2ab;background:#050505;}

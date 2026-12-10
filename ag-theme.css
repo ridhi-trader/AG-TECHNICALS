@@ -202,6 +202,10 @@ html[data-theme="clay"] .nav-burger{
   html[data-theme="clay"] .nav-links a{display:flex !important;justify-content:center;padding:14px 18px !important;font-size:16px !important;}
 }
 
+/* PERF: Clay is opaque, so blur-behind is pure cost. Invisible full-screen overlays were re-blurring every scroll frame. */
+html[data-theme="clay"] *,html[data-theme="clay"] *::before,html[data-theme="clay"] *::after{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;}
+html[data-theme="clay"] .modal-overlay:not(.open){visibility:hidden;}
+
 /* CLAY: FAQ accordion */
 html[data-theme="clay"] .faq-item{
   background:linear-gradient(145deg,#2b2513,#1a160b) !important;border:0 !important;border-radius:26px !important;

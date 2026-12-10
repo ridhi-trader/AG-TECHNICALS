@@ -105,12 +105,12 @@
   }
 
   function frame(now) {
+    // after the intro only repaint ~12 times a second (idle candle + crosshair); skip the paint entirely in between
+    if (done && now - last < 80) { raf = requestAnimationFrame(frame); return; }
+    last = now;
     var t = Math.max(0, Math.min(1, (now - start) / DURATION));
     paint(t);
     if (t >= 1 && !done) finish();
-    // after the intro only keep animating when something moves (idle candle ~ every 50ms is plenty)
-    if (done && now - last < 50) { raf = requestAnimationFrame(frame); return; }
-    last = now;
     raf = requestAnimationFrame(frame);
   }
 

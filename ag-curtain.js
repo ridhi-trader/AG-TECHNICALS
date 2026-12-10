@@ -1,12 +1,9 @@
-/* AG welcome curtain (about 5 s: closed 3.4 s, opens 1.3 s). Curved tied-back drapes, scalloped valance, tiny candles floating on it. Shows on every refresh / fresh visit.: a real-looking gold-black silk curtain (WebGL shader: pleats, soft light, silk sheen).
+/* AG welcome curtain (about 5 s: closed 3.4 s, opens 1.3 s). Curved tied-back drapes, scalloped valance, tiny candles floating on it. Shows on every open and every refresh of the home page.: a real-looking gold-black silk curtain (WebGL shader: pleats, soft light, silk sheen).
    Shows "Welcome to AG Technicals", then the drapes gather to the sides and the whole thing removes itself (~3 s).
    Falls back to a CSS curtain without WebGL. */
 (function () {
   try {
     if (location.pathname !== '/' && !/^\/index(\.html)?$/.test(location.pathname)) return;
-    var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0], internal = false;
-    try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e2) {}
-    if (internal && !(nav && nav.type === 'reload') && !/agc=/.test(location.hash)) return;   // refresh or new visit: show. Clicking back to Home from another page: skip
   } catch (e) {}
   
   var OPEN_AT = 3.4, OPEN_DUR = 1.3, END_AT = 4.95;

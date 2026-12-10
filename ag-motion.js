@@ -30,7 +30,13 @@
   '#ag-glow{position:fixed;left:0;top:0;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(circle,rgba(245,197,66,.14),transparent 62%);pointer-events:none;z-index:1;opacity:0;transition:opacity .4s;will-change:transform}' +
   '#ag-fab-left button,#ag-assistant-btn,[id*="assistant"] button{animation:agPulse 3.2s ease-in-out infinite}' +
   '@keyframes agPulse{0%,100%{filter:drop-shadow(0 0 0 rgba(245,197,66,0))}50%{filter:drop-shadow(0 0 10px rgba(245,197,66,.55))}}' +
-  '@media (prefers-reduced-motion:reduce){.ag-rv{opacity:1}.ag-in,.btn-cta::after,.hero h1 span,.hero h1 em,.hero h1 b,.hero-badge,#ag-fab-left button{animation:none}}';
+  '.prod-btn,.wd-card,.hl-card{animation:agBob 6s ease-in-out infinite}' +
+  '.prod-btn:nth-child(2n),.wd-card:nth-child(2n),.hl-card:nth-child(2n){animation-delay:-2s}.prod-btn:nth-child(3n),.wd-card:nth-child(3n),.hl-card:nth-child(3n){animation-delay:-4s}' +
+  '.prod-btn:hover,.wd-card:hover,.hl-card:hover{animation-play-state:paused}' +
+  '@keyframes agBob{0%,100%{translate:0 0}50%{translate:0 -5px}}' +
+  'body.ag-pg{animation:agPg .55s ease both}@keyframes agPg{from{opacity:0}to{opacity:1}}' +
+  'body.ag-leave{opacity:0;transition:opacity .22s ease}' +
+  '@media (prefers-reduced-motion:reduce){.ag-rv{opacity:1}.ag-in,.btn-cta::after,.hero h1 span,.hero h1 em,.hero h1 b,.hero-badge,#ag-fab-left button,.prod-btn,.wd-card,.hl-card,body.ag-pg{animation:none}}';
   document.head.appendChild(st);
 
   var SEL = '.prod-btn,.wd-card,.hl-card,.ab-card,.pr-card,.feat-card,.guide-card,.article-card,.ind-card,.fit-card,.lp-card,.profile-card,.stat,.st,.ab-stat,.ab-do,.widget,.sec-title,.sec-sub,.cta-band,.hero-badge,.news-card,.card,.pk,.opt,.demo';
@@ -122,6 +128,36 @@
       hc = hc || document.getElementById('heroCanvas') || document.getElementById('bgAnim'); if (!hc) return;
       var y = window.pageYOffset; if (y < 900) hc.style.transform = 'translate3d(0,' + (y * 0.18) + 'px,0)';
     }, {passive:true});
+  }
+
+
+  // count-up for stat numbers like 9+ when they scroll into view
+  if ('IntersectionObserver' in window && !reduce) {
+    var cio = new IntersectionObserver(function(es){ es.forEach(function(e){
+      if (!e.isIntersecting) return; cio.unobserve(e.target);
+      var el = e.target, m = /^(\d+)(.*)$/.exec(el.textContent.trim()); if (!m) return;
+      var to = parseInt(m[1], 10), suf = m[2], t0 = performance.now(), dur = 1200;
+      (function f(n){ var k = Math.min(1, (n - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3)));
+        el.textContent = v + suf; if (k < 1) requestAnimationFrame(f); })(t0);
+    }); }, {threshold:0.6});
+    var cnt = function(){ document.querySelectorAll('.ab-stat b,[data-count]').forEach(function(el){ if (!el.__c && /^\d+/.test(el.textContent.trim())) { el.__c = 1; cio.observe(el); } }); };
+    setTimeout(cnt, 800); setInterval(cnt, 3000);
+  }
+
+  // smooth page fade between internal pages
+  if (!reduce) {
+    if (!/^\/(index(\.html)?)?$/.test(p)) document.body && document.body.classList.add('ag-pg');
+    document.addEventListener('click', function(e){
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button || a.target === '_blank' || a.hasAttribute('download')) return;
+      var h = a.getAttribute('href') || '';
+      if (!h || h.charAt(0) === '#' || /^(mailto:|tel:|javascript:|https?:|\/\/)/i.test(h)) return;
+      var u; try { u = new URL(a.href, location.href); } catch(x){ return; }
+      if (u.origin !== location.origin || (u.pathname === location.pathname && u.hash)) return;
+      e.preventDefault(); document.body.classList.add('ag-leave');
+      setTimeout(function(){ location.href = u.href; }, 200); setTimeout(function(){ document.body.classList.remove('ag-leave'); }, 3000);
+    });
+    window.addEventListener('pageshow', function(ev){ if (ev.persisted) document.body.classList.remove('ag-leave'); });
   }
 
   function init(){ document.body.appendChild(bar); onScroll(); go(); }

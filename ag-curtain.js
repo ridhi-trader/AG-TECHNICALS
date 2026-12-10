@@ -39,7 +39,7 @@
   '  return amp*h;}',
   'void main(){',
   '  vec2 q=gl_FragCoord.xy/res;float x=q.x,v=q.y;',
-  '  float cv=2.*v-1.;float e=mix(.52,.075,p)+p*(.2*pow(v,1.6)-.06)+(1.-p)*.012*sin(v*7.+t*.6);e=max(e,.02);',   // tied-back curve: pulled in at the middle, flaring at top and bottom
+  '  float cv=2.*v-1.;float e=mix(.52,.075,p)+p*.12*cv*cv+(1.-p)*.012*sin(v*7.+t*.6);e=max(e,.02);',   // tied-back curve: pulled in at the middle, flaring at top and bottom
   '  float vb=.905-.032*abs(sin(x*15.708));',                      // scalloped valance (swag) across the top
   '  if(v>vb){float ph2=x*6.2831*13.;float nx2=-cos(ph2)*.42+.2*sin(x*31.+v*9.);vec3 n2=normalize(vec3(nx2,-.25,1.));',
   '    float dd=max(dot(n2,normalize(vec3(-.35,.55,.75))),0.);float sp2=pow(max(dot(n2,normalize(vec3(-.35,.55,.75)+vec3(0.,0.,1.))),0.),38.);',

@@ -10,7 +10,7 @@
 
   window._agcBusy = true;
   function agcFree() { if (!window._agcBusy) return; window._agcBusy = false; try { window.dispatchEvent(new Event('agc-done')); } catch (e) {} }
-  setTimeout(agcFree, 6500);
+  setTimeout(agcFree, 9000);
 
   var css = '#agc{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:transparent}' +
   '#agc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}' +
@@ -115,9 +115,15 @@
   function ease(x) { x = Math.max(0, Math.min(1, x)); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
   function end() { agcFree(); if (done) return; done = true; box.remove(); st.remove(); }
   box.addEventListener('click', function () { box.classList.add('out'); setTimeout(end, 380); });   // tap to skip
+  var first = 0, lastNow = 0, slow = 0, scale = 1;
   function frame(now) {
     if (done) return;
-    var t = fixT !== null ? fixT : (now - t0) / 1000;
+    if (!first) { first = now; lastNow = now; }                    // timeline starts at the FIRST painted frame, so a busy page never eats the welcome
+    var dt = now - lastNow; lastNow = now;
+    // adaptive quality: if frames are slow, render fewer pixels (the canvas is stretched by CSS, silk is soft so it is not visible)
+    if (dt > 45 && now - first > 150) { if (++slow >= 4 && scale > .45) { scale = Math.max(.45, scale * .75); slow = 0; cv.width = Math.round(innerWidth * scale); cv.height = Math.round(innerHeight * scale); gl.viewport(0, 0, cv.width, cv.height); } }
+    else if (slow > 0) slow--;
+    var t = fixT !== null ? fixT : (now - first) / 1000;
     var p = ease((t - OPEN_AT) / OPEN_DUR);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(uRes, cv.width, cv.height); gl.uniform1f(uT, t); gl.uniform1f(uP, p);

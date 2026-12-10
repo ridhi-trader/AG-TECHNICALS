@@ -79,4 +79,8 @@
   }, { passive: true });
   apply(get());
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
+
+  // mark current page link in nav (Clay: pressed-in)
+  (function(){ function m(){ var p=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/'; document.querySelectorAll('.nav-links a').forEach(function(a){ var h=a.getAttribute('href')||''; if(h.charAt(0)==='#'||/^https?:/.test(h)) return; var q=('/'+h.replace(/^\//,'')).replace(/\.html$/,'').replace(/\/$/,'')||'/'; if(q===p) a.classList.add('ag-cur'); }); }
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',m); else m(); })();
 })();

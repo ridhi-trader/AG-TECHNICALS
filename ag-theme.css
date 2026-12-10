@@ -149,6 +149,59 @@ html[data-theme="clay"] ::selection{background:rgba(245,197,66,.35);color:#fff;}
 html[data-theme="clay"]{scrollbar-color:rgba(245,197,66,.4) transparent;}
 @media(prefers-reduced-motion:reduce){html[data-theme="clay"] *{transition:none !important;}}
 
+
+/* ═══ CLAY NAV ═══ raised bar, pill links, pressed-in active, clay buttons */
+html[data-theme="clay"] nav,html[data-theme="clay"] header.nav{
+  background:linear-gradient(160deg,#2a2412,#15120a) !important;border:0 !important;border-radius:0 0 32px 32px !important;
+  box-shadow:0 16px 30px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.08),inset 0 -5px 10px rgba(0,0,0,.35) !important;
+}
+html[data-theme="clay"] .nav-links{gap:10px !important;align-items:center;}
+html[data-theme="clay"] :is(.nav-links a,.nav-back,.nav-link-pill){
+  display:inline-flex;align-items:center;padding:10px 20px !important;border-radius:999px !important;color:#ece7d8 !important;font-weight:600 !important;
+  background:linear-gradient(145deg,#322b15,#1b170c) !important;
+  box-shadow:6px 6px 13px rgba(0,0,0,.55),-4px -4px 10px rgba(255,255,255,.05),inset 2px 2px 5px rgba(255,255,255,.09),inset -3px -3px 7px rgba(0,0,0,.32) !important;
+  transition:transform .2s ease,box-shadow .2s ease,color .2s ease !important;
+}
+html[data-theme="clay"] :is(.nav-links a,.nav-back):hover{
+  transform:translateY(-2px);color:#f5c542 !important;
+  box-shadow:8px 10px 17px rgba(0,0,0,.6),-4px -4px 11px rgba(255,255,255,.06),inset 2px 2px 6px rgba(255,255,255,.12),inset -3px -3px 7px rgba(0,0,0,.3) !important;
+}
+html[data-theme="clay"] :is(.nav-links a,.nav-back):active,
+html[data-theme="clay"] .nav-links a.ag-cur{
+  transform:translateY(0);color:#f5c542 !important;background:#0f0d07 !important;
+  box-shadow:inset 5px 5px 11px rgba(0,0,0,.7),inset -3px -3px 8px rgba(255,255,255,.06) !important;
+}
+html[data-theme="clay"] :is(.btn-login,.btn-cta,.nav-right a){
+  border:0 !important;border-radius:999px !important;padding:10px 22px !important;font-weight:700 !important;
+}
+html[data-theme="clay"] .btn-login{
+  color:#ece7d8 !important;background:linear-gradient(145deg,#322b15,#1b170c) !important;
+  box-shadow:6px 6px 13px rgba(0,0,0,.55),-4px -4px 10px rgba(255,255,255,.05),inset 2px 2px 5px rgba(255,255,255,.09),inset -3px -3px 7px rgba(0,0,0,.32) !important;
+}
+html[data-theme="clay"] .btn-cta{
+  color:#000 !important;background:linear-gradient(145deg,#ffd75e,#c9960c) !important;
+  box-shadow:6px 6px 14px rgba(0,0,0,.55),-3px -3px 9px rgba(255,255,255,.06),inset 3px 3px 7px rgba(255,255,255,.5),inset -4px -4px 8px rgba(120,80,0,.45) !important;
+}
+html[data-theme="clay"] :is(.btn-login,.btn-cta):hover{transform:translateY(-2px);}
+html[data-theme="clay"] .nav-burger{
+  border:0 !important;border-radius:16px !important;color:#f5c542 !important;background:linear-gradient(145deg,#322b15,#1b170c) !important;
+  box-shadow:5px 5px 11px rgba(0,0,0,.55),-3px -3px 8px rgba(255,255,255,.05),inset 2px 2px 5px rgba(255,255,255,.09) !important;
+}
+@media(min-width:901px) and (max-width:1140px){
+  html[data-theme="clay"] .nav-burger{display:inline-flex !important;}
+  html[data-theme="clay"] .nav-links{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;}
+  html[data-theme="clay"] .nav-links.open{display:flex;}
+}
+@media(min-width:1141px) and (max-width:1280px){html[data-theme="clay"] .nav-links{gap:6px !important;} html[data-theme="clay"] :is(.nav-links a){padding:8px 13px !important;font-size:13px !important;}}
+@media(max-width:1140px){
+  html[data-theme="clay"] .nav-links{
+    background:linear-gradient(160deg,#2a2412,#15120a) !important;border:0 !important;border-radius:0 0 28px 28px !important;
+    padding:12px 18px 18px !important;gap:10px !important;box-shadow:0 18px 34px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.06) !important;
+  }
+  html[data-theme="clay"] .nav-links li{border:0 !important;}
+  html[data-theme="clay"] .nav-links a{display:flex !important;justify-content:center;padding:14px 18px !important;font-size:16px !important;}
+}
+
 /* ═══ AG PRO theme ═══ Dark OLED base + glass cards with gold hairline + gradient-border cards + Bento layout + spotlight hover + gold aurora.
    Colours stay the AG black and gold. */
 html[data-theme="pro"]{--bg:#050505;--dark:#050505;--d2:#08080a;--d3:#0b0b0d;--card:#0c0c0e;--border:rgba(255,255,255,.10);--muted:#b4b2ab;--t3:#b4b2ab;background:#050505;}

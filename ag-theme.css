@@ -28,3 +28,63 @@ html[data-theme="light"] #siteLogoFooter,html[data-theme="sun"] #siteLogoFooter{
   #ag-lang-btn{padding:9px 12px !important;font-size:12px !important;gap:5px !important}
   #ag-lang-pop{left:10px !important;bottom:64px !important;width:min(260px,calc(100vw - 20px)) !important}
 }
+
+/* ═══ CRYSTAL theme ═══ frosted-glass cards, ice-blue light edges, soft aurora background. Gold stays the brand colour. */
+html[data-theme="crystal"]{
+  --bg:#060814;--dark:#060814;--d2:#080b1a;--d3:#0a0e20;
+  --card:#0b0f22;--border:rgba(190,215,255,.16);--muted:#b4bdd4;--t3:#b4bdd4;
+  background:#060814;
+}
+html[data-theme="crystal"] body{
+  background:
+    radial-gradient(900px 600px at 8% -5%,rgba(110,150,255,.20),transparent 60%),
+    radial-gradient(800px 560px at 96% 4%,rgba(245,197,66,.13),transparent 60%),
+    radial-gradient(900px 700px at 50% 108%,rgba(120,90,255,.18),transparent 60%),
+    #060814 !important;
+  background-attachment:fixed !important;
+}
+html[data-theme="crystal"] #siteLogo,html[data-theme="crystal"] #siteLogoFooter{border-radius:50%;}
+html[data-theme="crystal"] #heroCanvas,html[data-theme="crystal"] #bgAnim{opacity:.55;}
+/* glass surfaces */
+html[data-theme="crystal"] :is(.card,.prod-card,.feat-card,.concept-card,.exp-card,.wd-card,.ab-card,.pr-card,.hl-card,.guide-card,.form-card,.pt-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.buy,.subbox,.mem,.cta,.o,.gc){
+  background:linear-gradient(145deg,rgba(255,255,255,.115),rgba(255,255,255,.03) 55%,rgba(160,200,255,.06)) !important;
+  border:1px solid rgba(200,222,255,.20) !important;
+  box-shadow:0 10px 34px rgba(0,0,10,.45),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(120,150,255,.10) !important;
+  -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);
+  transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
+}
+html[data-theme="crystal"] :is(.card,.prod-card,.feat-card,.exp-card,.wd-card,.ab-card,.pr-card,.pt-card,.art,.f):hover{
+  transform:translateY(-3px);border-color:rgba(170,220,255,.5) !important;
+  box-shadow:0 16px 44px rgba(40,70,160,.35),0 0 0 1px rgba(170,220,255,.18),inset 0 1px 0 rgba(255,255,255,.3) !important;
+}
+/* top bars and popups */
+html[data-theme="crystal"] nav,html[data-theme="crystal"] header.nav{
+  background:rgba(10,14,34,.62) !important;border-bottom:1px solid rgba(200,222,255,.16) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+}
+html[data-theme="crystal"] :is(#ag-theme-pop,#ag-lang-pop,#ag-assistant-panel){
+  background:rgba(14,18,42,.82) !important;border-color:rgba(200,222,255,.28) !important;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+/* inputs */
+html[data-theme="crystal"] :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]){
+  background:rgba(255,255,255,.07) !important;border:1px solid rgba(200,222,255,.22) !important;color:#fff;
+}
+html[data-theme="crystal"] :is(input,select,textarea):focus{
+  outline:none;border-color:rgba(160,215,255,.75) !important;box-shadow:0 0 0 3px rgba(130,190,255,.18) !important;
+}
+/* primary gold buttons get a glossy crystal sheen */
+html[data-theme="crystal"] :is(.btn,.btn-primary,.btn-gold,.cta a,.subrow button){
+  background-image:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0) 50%),linear-gradient(135deg,#f7d466,#c9960c) !important;
+  box-shadow:0 8px 24px rgba(245,197,66,.28),inset 0 1px 0 rgba(255,255,255,.55) !important;
+}
+html[data-theme="crystal"] hr{border-color:rgba(200,222,255,.14);}
+html[data-theme="crystal"] ::selection{background:rgba(150,200,255,.35);color:#fff;}
+html[data-theme="crystal"]{scrollbar-color:rgba(170,200,255,.4) transparent;}
+/* phones: lighter blur (smooth scrolling) */
+@media(max-width:600px){
+  html[data-theme="crystal"] :is(.card,.prod-card,.feat-card,.concept-card,.exp-card,.wd-card,.ab-card,.pr-card,.hl-card,.guide-card,.form-card,.pt-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.buy,.subbox,.mem,.cta,.o,.gc){
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  }
+}
+@media(prefers-reduced-motion:reduce){html[data-theme="crystal"] *{transition:none !important;}}

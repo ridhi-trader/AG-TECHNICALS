@@ -1,21 +1,22 @@
 /* AG Technicals — theme switcher (Auto / Dark / Light / Sunlight). Shown on every public page. */
 (function () {
   if (window.__agThemeLoaded) return; window.__agThemeLoaded = true;
-  if (/troublepie|admin/i.test(location.pathname)) return;
+  if (/troublepie|admin|secure-view/i.test(location.pathname)) return;
   var OPTS = [
     ['auto', '🌓', 'Auto', 'Follows your phone/PC'],
+    ['crystal', '💎', 'Crystal', 'Frosted glass, icy glow'],
     ['dark', '🌙', 'Dark', 'Best at night / low light'],
     ['light', '☀️', 'Light', 'Soft white'],
     ['sun', '🔆', 'Sunlight', 'High contrast, readable outdoors']
   ];
-  function get() { try { return localStorage.getItem('ag_theme') || 'dark'; } catch (e) { return 'dark'; } }
+  function get() { try { return localStorage.getItem('ag_theme') || 'crystal'; } catch (e) { return 'crystal'; } }
   function resolve(t) {
     if (t === 'auto') { try { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; } }
     return t;
   }
   function apply(t) {
     var r = resolve(t);
-    if (r === 'dark') document.documentElement.removeAttribute('data-theme');
+    if (r === 'dark') document.documentElement.removeAttribute('data-theme');   // 'dark' = the original plain black look
     else document.documentElement.setAttribute('data-theme', r);
   }
   function fab() {

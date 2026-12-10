@@ -149,3 +149,66 @@ html[data-theme="clay"] :is(.btn-out,.navbtn,.sb-btn,.sym-btn){
 html[data-theme="clay"] ::selection{background:rgba(245,197,66,.35);color:#fff;}
 html[data-theme="clay"]{scrollbar-color:rgba(245,197,66,.4) transparent;}
 @media(prefers-reduced-motion:reduce){html[data-theme="clay"] *{transition:none !important;}}
+
+/* ═══ AG PRO theme ═══ Dark OLED base + glass cards with gold hairline + gradient-border cards + Bento layout + spotlight hover + gold aurora.
+   Colours stay the AG black and gold. */
+html[data-theme="pro"]{--bg:#050505;--dark:#050505;--d2:#08080a;--d3:#0b0b0d;--card:#0c0c0e;--border:rgba(255,255,255,.10);--muted:#b4b2ab;--t3:#b4b2ab;background:#050505;}
+html[data-theme="pro"] body{
+  background:
+    radial-gradient(rgba(255,255,255,.055) 1px,transparent 1px) 0 0/24px 24px,
+    radial-gradient(900px 520px at 50% -8%,rgba(245,197,66,.17),transparent 65%),
+    radial-gradient(700px 480px at 100% 30%,rgba(201,150,12,.08),transparent 65%),
+    #050505 !important;
+  background-attachment:fixed !important;
+}
+html[data-theme="pro"] #siteLogo,html[data-theme="pro"] #siteLogoFooter{border-radius:50%;}
+/* glass cards with gold hairline */
+html[data-theme="pro"] :is(.card,.concept-card,.exp-card,.hl-card,.guide-card,.form-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.subbox,.mem,.o,.gc){
+  background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.018)) !important;
+  border:1px solid rgba(245,197,66,.22) !important;border-radius:14px !important;
+  box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10) !important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
+}
+/* feature / pricing / product cards: gradient glow border */
+html[data-theme="pro"] :is(.prod-card,.feat-card,.wd-card,.ab-card,.pr-card,.pt-card,.buy,.cta){
+  background:linear-gradient(#0d0d0f,#0d0d0f) padding-box,linear-gradient(135deg,rgba(245,197,66,.85),rgba(122,90,8,.25) 42%,rgba(245,197,66,.55)) border-box !important;
+  border:1px solid transparent !important;border-radius:16px !important;
+  box-shadow:0 0 28px rgba(245,197,66,.10),0 16px 36px rgba(0,0,0,.55) !important;
+  transition:transform .25s ease,box-shadow .25s ease;
+}
+/* spotlight: JS sets --mx / --my on the hovered card */
+html[data-theme="pro"] :is(.card,.concept-card,.exp-card,.hl-card,.guide-card,.f,.art,.tile,.wwd-item):hover{
+  transform:translateY(-3px);border-color:rgba(245,197,66,.6) !important;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(245,197,66,.16),transparent 65%),linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02)) !important;
+}
+html[data-theme="pro"] :is(.prod-card,.feat-card,.wd-card,.ab-card,.pr-card,.pt-card):hover{
+  transform:translateY(-3px);
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(245,197,66,.16),transparent 65%) padding-box,linear-gradient(#0d0d0f,#0d0d0f) padding-box,linear-gradient(135deg,rgba(245,197,66,.85),rgba(122,90,8,.25) 42%,rgba(245,197,66,.55)) border-box !important;
+  box-shadow:0 0 38px rgba(245,197,66,.22),0 18px 40px rgba(0,0,0,.6) !important;
+}
+/* header and popups */
+html[data-theme="pro"] nav,html[data-theme="pro"] header.nav{background:rgba(5,5,5,.72) !important;border-bottom:1px solid rgba(255,255,255,.10) !important;-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);}
+html[data-theme="pro"] :is(#ag-theme-pop,#ag-lang-pop,#ag-assistant-panel){background:rgba(10,10,10,.86) !important;border:1px solid rgba(245,197,66,.35) !important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);}
+/* inputs: hairline dark */
+html[data-theme="pro"] :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]){background:rgba(255,255,255,.04) !important;border:1px solid rgba(255,255,255,.14) !important;color:#fff;border-radius:10px !important;}
+html[data-theme="pro"] :is(input,select,textarea):focus{outline:none;border-color:rgba(245,197,66,.85) !important;box-shadow:0 0 0 3px rgba(245,197,66,.18) !important;}
+/* gold glow buttons */
+html[data-theme="pro"] :is(.btn,.btn-gold,.prod-cta,.wd-cta,.price-plan-btn,.pt-btn,.ea-btn,.modal-cta,.cta a,.subrow button){
+  background:linear-gradient(180deg,#ffe08a,#f5c542 55%,#d9a514) !important;color:#1a1200 !important;border:0 !important;border-radius:10px !important;
+  box-shadow:0 0 20px rgba(245,197,66,.38),inset 0 1px 0 rgba(255,255,255,.6) !important;
+}
+html[data-theme="pro"] :is(.btn,.btn-gold,.prod-cta,.wd-cta,.price-plan-btn,.pt-btn,.ea-btn,.modal-cta,.cta a,.subrow button):hover{box-shadow:0 0 30px rgba(245,197,66,.6),inset 0 1px 0 rgba(255,255,255,.6) !important;}
+html[data-theme="pro"] hr{border-color:rgba(255,255,255,.10);}
+html[data-theme="pro"] ::selection{background:rgba(245,197,66,.35);color:#fff;}
+html[data-theme="pro"]{scrollbar-color:rgba(245,197,66,.4) transparent;}
+/* Bento: products grid on wide screens, one big tile + wide tile, the rest small */
+@media(min-width:1101px){
+  html[data-theme="pro"] #prodGrid{grid-auto-flow:dense;}
+  html[data-theme="pro"] #prodGrid>.prod-card:nth-child(1){grid-column:span 2;grid-row:span 2;}
+  html[data-theme="pro"] #prodGrid>.prod-card:nth-child(7){grid-column:span 2;}
+}
+@media(max-width:600px){
+  html[data-theme="pro"] :is(.card,.concept-card,.exp-card,.hl-card,.guide-card,.form-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.subbox,.mem,.o,.gc){-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+}
+@media(prefers-reduced-motion:reduce){html[data-theme="pro"] *{transition:none !important;}}

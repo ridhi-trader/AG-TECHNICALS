@@ -4,6 +4,7 @@
   if (/troublepie|admin|secure-view/i.test(location.pathname)) return;
   var OPTS = [
     ['auto', '🌓', 'Auto', 'Follows your phone/PC'],
+    ['pro', '✨', 'AG Pro', 'Glass + gold glow + bento'],
     ['clay', '🧸', 'Clay', 'Soft puffy 3D, claymorphism'],
     ['crystal', '💎', 'Crystal', 'Frosted glass, icy glow'],
     ['dark', '🌙', 'Dark', 'Best at night / low light'],
@@ -65,6 +66,17 @@
     fab().insertBefore(b, fab().firstChild); document.body.appendChild(p);
     try { window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { if (get() === 'auto') apply('auto'); }); } catch (e) {}
   }
+  // AG Pro spotlight: the hovered card gets --mx/--my so its gold highlight follows the pointer
+  var SPOT = '.card,.concept-card,.exp-card,.hl-card,.guide-card,.f,.art,.tile,.wwd-item,.prod-card,.feat-card,.wd-card,.ab-card,.pr-card,.pt-card';
+  var raf = 0;
+  document.addEventListener('pointermove', function (e) {
+    if (document.documentElement.getAttribute('data-theme') !== 'pro' || raf) return;
+    var el = e.target && e.target.closest ? e.target.closest(SPOT) : null; if (!el) return;
+    raf = requestAnimationFrame(function () {
+      raf = 0; var r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  }, { passive: true });
   apply(get());
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
 })();

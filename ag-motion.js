@@ -20,7 +20,17 @@
   '@keyframes agShine{0%,70%{left:-60%}100%{left:130%}}' +
   '.ag-ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:agRip .6s ease-out forwards;pointer-events:none}' +
   '@keyframes agRip{to{transform:scale(4);opacity:0}}' +
-  '@media (prefers-reduced-motion:reduce){.ag-rv{opacity:1}.ag-in,.btn-cta::after{animation:none}}';
+  '.hero h1 span,.hero h1 em,.hero h1 b{background:linear-gradient(100deg,#c9960c 0%,#ffe27a 40%,#fff6c8 50%,#ffe27a 60%,#c9960c 100%);background-size:220% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:agShimmer 5s linear infinite}' +
+  '@keyframes agShimmer{to{background-position:-220% center}}' +
+  '.hero-badge{animation:agFloat 4.5s ease-in-out infinite}' +
+  '@keyframes agFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}' +
+  '.sec-title,.sec-h{position:relative}' +
+  '.sec-title::after,.sec-h::after{content:"";display:block;height:3px;width:0;margin-top:10px;border-radius:3px;background:linear-gradient(90deg,#c9960c,#f5c542);transition:width .9s cubic-bezier(.2,.7,.2,1) .25s}' +
+  '.sec-title.ag-line::after,.sec-h.ag-line::after{width:64px}' +
+  '#ag-glow{position:fixed;left:0;top:0;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(circle,rgba(245,197,66,.14),transparent 62%);pointer-events:none;z-index:1;opacity:0;transition:opacity .4s;will-change:transform}' +
+  '#ag-fab-left button,#ag-assistant-btn,[id*="assistant"] button{animation:agPulse 3.2s ease-in-out infinite}' +
+  '@keyframes agPulse{0%,100%{filter:drop-shadow(0 0 0 rgba(245,197,66,0))}50%{filter:drop-shadow(0 0 10px rgba(245,197,66,.55))}}' +
+  '@media (prefers-reduced-motion:reduce){.ag-rv{opacity:1}.ag-in,.btn-cta::after,.hero h1 span,.hero h1 em,.hero h1 b,.hero-badge,#ag-fab-left button{animation:none}}';
   document.head.appendChild(st);
 
   var SEL = '.prod-btn,.wd-card,.hl-card,.ab-card,.pr-card,.feat-card,.guide-card,.article-card,.ind-card,.fit-card,.lp-card,.profile-card,.stat,.st,.ab-stat,.ab-do,.widget,.sec-title,.sec-sub,.cta-band,.hero-badge,.news-card,.card,.pk,.opt,.demo';
@@ -86,6 +96,33 @@
     if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
     b.style.overflow = 'hidden'; b.appendChild(c); setTimeout(function(){ c.remove(); }, 650);
   }, {passive:true});
+
+
+  // underline draw for section titles when revealed
+  var lineIO = ('IntersectionObserver' in window) ? new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('ag-line'); lineIO.unobserve(e.target); } }); }, {threshold:0.6}) : null;
+  function lines(){ if (!lineIO) return; document.querySelectorAll('.sec-title,.sec-h').forEach(function(t){ if (!t.__l){ t.__l = 1; lineIO.observe(t); } }); }
+  setTimeout(lines, 800); setInterval(lines, 3000);
+
+  // desktop only: soft gold glow follows the cursor + magnetic gold buttons + hero parallax
+  var fine = false; try { fine = matchMedia('(hover:hover) and (pointer:fine)').matches; } catch(e){}
+  if (fine && !reduce) {
+    var g = document.createElement('div'); g.id = 'ag-glow'; document.body.appendChild(g);
+    var gx = 0, gy = 0, gr = 0;
+    document.addEventListener('pointermove', function(e){
+      gx = e.clientX; gy = e.clientY; g.style.opacity = 1;
+      if (!gr) gr = requestAnimationFrame(function(){ gr = 0; g.style.transform = 'translate3d(' + gx + 'px,' + gy + 'px,0)'; });
+      var m = e.target.closest && e.target.closest('.btn-cta,.btn-gold,.hero .btn');
+      document.querySelectorAll('.ag-mag').forEach(function(x){ if (x !== m) { x.style.transform = ''; x.classList.remove('ag-mag'); } });
+      if (m) { var r = m.getBoundingClientRect(); m.classList.add('ag-mag');
+        m.style.transform = 'translate(' + ((e.clientX - r.left - r.width/2) * .18) + 'px,' + ((e.clientY - r.top - r.height/2) * .28) + 'px)'; }
+    }, {passive:true});
+    document.addEventListener('mouseleave', function(){ g.style.opacity = 0; });
+    var hc = null;
+    window.addEventListener('scroll', function(){
+      hc = hc || document.getElementById('heroCanvas') || document.getElementById('bgAnim'); if (!hc) return;
+      var y = window.pageYOffset; if (y < 900) hc.style.transform = 'translate3d(0,' + (y * 0.18) + 'px,0)';
+    }, {passive:true});
+  }
 
   function init(){ document.body.appendChild(bar); onScroll(); go(); }
   if (document.body) init(); else document.addEventListener('DOMContentLoaded', init);

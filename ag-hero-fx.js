@@ -105,8 +105,8 @@
   }
 
   function frame(now) {
-    // after the intro only repaint ~12 times a second (idle candle + crosshair); skip the paint entirely in between
-    if (done && now - last < 80) { raf = requestAnimationFrame(frame); return; }
+    // after the intro only repaint ~12 times a second (idle candle ~4fps, crosshair 20fps); skip the paint entirely in between
+    if (done && now - last < (mouse ? 50 : 220)) { raf = requestAnimationFrame(frame); return; }
     last = now;
     var t = Math.max(0, Math.min(1, (now - start) / DURATION));
     paint(t);

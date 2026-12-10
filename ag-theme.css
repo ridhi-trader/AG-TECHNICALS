@@ -275,7 +275,27 @@ html[data-theme="clay"] .prod-btn .prod-img-wrap{margin:10px 10px 0;width:auto;b
 html[data-theme="clay"] .prod-btn .prod-badge{width:max-content;margin:14px auto 0;padding:5px 16px;border-radius:999px;border:0;background:linear-gradient(145deg,#ffd964,#d9a010);color:#2a1c00;box-shadow:4px 4px 9px rgba(0,0,0,.5),inset 2px 2px 4px rgba(255,255,255,.55),inset -2px -3px 6px rgba(140,90,0,.4);}
 html[data-theme="clay"] .hero-badge{border:0 !important;border-radius:999px !important;background:linear-gradient(145deg,#2f2813,#191409) !important;box-shadow:7px 7px 16px rgba(0,0,0,.55),-4px -4px 10px rgba(255,236,170,.05),inset 2px 2px 5px rgba(255,236,170,.14) !important;}
 html[data-theme="clay"] .hero h1{text-shadow:0 2px 0 rgba(255,255,255,.14),0 12px 28px rgba(0,0,0,.6);}
-html[data-theme="clay"] .chart-panel{box-shadow:24px 28px 56px rgba(0,0,0,.7),-10px -10px 30px rgba(255,236,170,.07) !important;}
+html[data-theme="clay"] .chart-panel:not(.big){
+  border:0 !important;border-radius:34px !important;animation:none !important;
+  background:linear-gradient(150deg,#2d2714,#16130a) !important;
+  box-shadow:22px 26px 52px rgba(0,0,0,.7),-10px -10px 28px rgba(255,236,170,.07),inset 5px 5px 12px rgba(255,255,255,.1),inset -8px -8px 16px rgba(0,0,0,.4) !important;
+}
+html[data-theme="clay"] .chart-panel:not(.big):hover{
+  box-shadow:26px 32px 60px rgba(0,0,0,.75),-10px -10px 30px rgba(255,236,170,.09),inset 5px 5px 12px rgba(255,255,255,.12),inset -8px -8px 16px rgba(0,0,0,.4) !important;
+}
+html[data-theme="clay"] .chart-panel:not(.big) .chart-top{padding:18px 20px 0;}
+html[data-theme="clay"] .chart-panel:not(.big) .tv-wrap{
+  margin:6px 18px 0;width:auto;border-radius:24px;overflow:hidden;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.55),0 0 0 4px #1c180c,6px 8px 16px rgba(0,0,0,.45);
+}
+html[data-theme="clay"] .chart-panel:not(.big) .chart-footer{border-top:0 !important;padding:14px 24px 16px;}
+html[data-theme="clay"] .chart-panel :is(.sym-btn,.chart-exp,#tabForex,#tabIndia){
+  border:0 !important;border-radius:999px !important;
+  box-shadow:4px 4px 9px rgba(0,0,0,.5),-3px -3px 7px rgba(255,255,255,.05),inset 1px 1px 3px rgba(255,255,255,.12) !important;
+}
+html[data-theme="clay"] .chart-panel .sym-btn:not(.active):not(:hover){background:linear-gradient(145deg,#322b15,#1b170c) !important;color:#d8d2c0 !important;}
+html[data-theme="clay"] .chart-panel .sym-btn.active{background:linear-gradient(145deg,#ffd75e,#c9960c) !important;color:#000 !important;box-shadow:inset 3px 3px 7px rgba(120,80,0,.5),inset -2px -2px 5px rgba(255,255,255,.35) !important;}
+html[data-theme="clay"] .chart-panel .chart-search-btn{border-radius:999px !important;box-shadow:4px 4px 10px rgba(0,0,0,.5),inset 2px 2px 5px rgba(255,255,255,.45),inset -3px -3px 6px rgba(120,80,0,.4) !important;}
 html[data-theme="clay"] #ag3d{mix-blend-mode:normal;}
 
 /* ═══ CLAY everywhere ═══ extra card classes found on the other pages (education, pricing, algo, tools, news, about, games, rewards, dashboard ...) */

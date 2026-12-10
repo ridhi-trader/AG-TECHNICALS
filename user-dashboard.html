@@ -96,6 +96,8 @@ if(!userRaw){ window.location.href='user-login'; }
 
 let user = {};
 try{ user = JSON.parse(userRaw) || {}; }catch(e){ localStorage.removeItem('ag_user'); window.location.href='user-login'; }
+// Old sessions made before login tokens existed have no token, so every secure call returns 401. Ask them to log in again once.
+if(user && user.id && !user.token){ try{ localStorage.setItem('ag_redirect_after_login','/user-dashboard'); }catch(e){} localStorage.removeItem('ag_user'); window.location.href='user-login'; }
 document.getElementById('navUser').textContent = user.username || '';
 
 const PROD_MAP = {

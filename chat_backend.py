@@ -515,10 +515,23 @@ async def fetch_prices():
 @app.get("/api/market-data")
 async def market_data():
     """Live prices only. Nothing here is generated or estimated."""
+    now = time.time()
+    if _market_cache["data"]:
+        if (now - _market_cache["ts"]) >= 120:
+            _bg_refresh("market", _refresh_market)      # stale: answer now, refresh in the background
+        return _market_cache["data"]
+    return await _refresh_market()
+
+_bg_tasks = {}
+def _bg_refresh(key, fn):
+    """Run fn() once in the background (no pile-up) so visitors never wait for a slow upstream."""
+    t = _bg_tasks.get(key)
+    if t and not t.done(): return
+    _bg_tasks[key] = asyncio.create_task(fn())
+
+async def _refresh_market():
     global _market_cache
     now = time.time()
-    if _market_cache["data"] and (now - _market_cache["ts"]) < 120:
-        return _market_cache["data"]
     raw = await fetch_prices()
     names = {"XAUUSDT": "XAU/USD", "BTCUSDT": "BTC/USD", "ETHUSDT": "ETH/USD",
              "EURUSDT": "EUR/USD", "GBPUSDT": "GBP/USD"}
@@ -641,18 +654,27 @@ async def _build_news():
         out.append(a)
     return out
 
+async def _refresh_news():
+    try:
+        data = await _build_news()
+        if data or _news_cache["data"] is None:
+            _news_cache["data"], _news_cache["ts"] = data, time.time()
+    except Exception as e:
+        print(f"news build error: {e}")
+        if _news_cache["data"] is None:
+            _news_cache["data"] = []
+
 @app.get("/api/news")
 async def get_news(category: str = "", search: str = ""):
-    prices = await fetch_prices()
-    if _news_cache["data"] is None or time.time() - _news_cache["ts"] > 180:
-        try:
-            data = await _build_news()
-            if data or _news_cache["data"] is None:
-                _news_cache["data"], _news_cache["ts"] = data, time.time()
-        except Exception as e:
-            print(f"news build error: {e}")
-            if _news_cache["data"] is None:
-                _news_cache["data"] = []
+    if _news_cache["data"] is None:
+        await _refresh_news()
+    elif time.time() - _news_cache["ts"] > 180:
+        _bg_refresh("news", _refresh_news)              # stale: answer now, refresh in the background
+    if not _market_cache["data"] or time.time() - _market_cache["ts"] >= 120:
+        _bg_refresh("market", _refresh_market)
+    _mp = (_market_cache["data"] or {}).get("prices", {})
+    _k = {"XAUUSDT": "XAU/USD", "BTCUSDT": "BTC/USD", "EURUSDT": "EUR/USD"}
+    prices = {a: {"price": _mp[b]["price"], "chg": _mp[b]["chg"]} for a, b in _k.items() if b in _mp}
     articles = list(_news_cache["data"])
     if category and category != "All":
         articles = [a for a in articles if a["category"].lower() == category.lower()]

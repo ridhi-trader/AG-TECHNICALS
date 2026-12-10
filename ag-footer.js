@@ -175,7 +175,7 @@
   });
 
   (function(){ if (window.__agMotion || document.getElementById('ag-motion-js')) return; var s=document.createElement('script'); s.id='ag-motion-js'; s.src='/ag-motion.js?v=1'; s.async=true; document.body.appendChild(s); })();
-  (function(){ if (window.__agThemeLoaded || document.getElementById('ag-theme-js')) return; var s=document.createElement('script'); s.id='ag-theme-js'; s.src='/ag-theme.js?v=8'; s.async=true; document.head.appendChild(s); })();
+  (function(){ if (window.__agThemeLoaded || document.getElementById('ag-theme-js')) return; var s=document.createElement('script'); s.id='ag-theme-js'; s.src='/ag-theme.js?v=9'; s.async=true; document.head.appendChild(s); })();
   // Language switcher (all pages). Separate file so it can be changed without touching the footer.
   (function(){ if (window.__agLangLoaded || document.getElementById('ag-lang-js')) return; var s=document.createElement('script'); s.id='ag-lang-js'; s.src='/ag-lang.js?v=2'; s.async=true; document.head.appendChild(s); })();
 

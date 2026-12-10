@@ -11,7 +11,7 @@
     ['light', '☀️', 'Light', 'Soft white'],
     ['sun', '🔆', 'Sunlight', 'High contrast, readable outdoors']
   ];
-  function get() { try { return localStorage.getItem('ag_theme3') || 'clay'; } catch (e) { return 'clay'; } }
+  function get() { return 'clay'; }   // Clay only: no theme choice
   function resolve(t) {
     if (t === 'auto') { try { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; } }
     return t;
@@ -78,7 +78,7 @@
     });
   }, { passive: true });
   apply(get());
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
+  // theme picker removed on purpose: the site is Clay only (ui() kept for reference, not called)
 
   // mark current page link in nav (Clay: pressed-in)
   (function(){ function m(){ var p=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/'; document.querySelectorAll('.nav-links a').forEach(function(a){ var h=a.getAttribute('href')||''; if(h.charAt(0)==='#'||/^https?:/.test(h)) return; var q=('/'+h.replace(/^\//,'')).replace(/\.html$/,'').replace(/\/$/,'')||'/'; if(q===p) a.classList.add('ag-cur'); }); }

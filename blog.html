@@ -76,7 +76,7 @@ function load(){
   fetch('/api/posts?limit=10'+(last?'&before='+last:'')).then(function(r){return r.json();}).then(function(d){
     var ps=(d&&d.posts)||[];
     if(first){feed.innerHTML='';first=false;}
-    if(!ps.length&&!last){feed.innerHTML='<div class="empty">Blog posts coming soon. Check back soon.</div>';return;}
+    if(!ps.length&&!last){feed.innerHTML='<div class="empty">No posts yet. New guides are on the way.</div>';return;}
     ps.forEach(function(p){feed.insertAdjacentHTML('beforeend',card(p));last=p.id;});
     document.getElementById('more').style.display=d.more?'block':'none';
   }).catch(function(){ if(first) feed.innerHTML='<div class="empty">Could not load. Please refresh.</div>'; });

@@ -365,7 +365,7 @@ function renderEAs(){
   var items = getAlgoItems();
   var grid = document.getElementById('eaGrid');
   if(!items.length){
-    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--t3);font-size:15px;">Coming Soon — Check Back Shortly</div>';
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--t3);font-size:15px;">No tools listed here yet. Please check again later.</div>';
     return;
   }
   grid.innerHTML = items.map(function(ea,i){

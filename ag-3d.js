@@ -64,30 +64,38 @@
     var grp = new T.Group(); sc.add(grp);
     var items = [];
 
+    /* rounded box: a normal box whose edges are softened (clay look) */
+    function rbox(w, h, d, r) {
+      var g = new T.BoxGeometry(w, h, d, 6, 6, 6), pos = g.attributes.position, nor = g.attributes.normal, v = new T.Vector3(), c = new T.Vector3();
+      var hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
+      for (var i = 0; i < pos.count; i++) {
+        v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+        c.set(Math.max(-hx, Math.min(hx, v.x)), Math.max(-hy, Math.min(hy, v.y)), Math.max(-hz, Math.min(hz, v.z)));
+        v.sub(c); if (v.lengthSq() === 0) v.set(0, 1, 0); v.normalize();
+        nor.setXYZ(i, v.x, v.y, v.z); pos.setXYZ(i, c.x + v.x * r, c.y + v.y * r, c.z + v.z * r);
+      }
+      return g;
+    }
     function candle(nx, ny, z, len, bull, tilt) {
       var g = new T.Group(), mat = bull ? gold : bronze;
-      var body = new T.Mesh(new T.CapsuleGeometry(0.24, len, 6, 14), mat);
-      var wick = new T.Mesh(new T.CapsuleGeometry(0.045, len + 1.1, 4, 8), mat);
+      var up = 0.35 + Math.random() * 0.5, dn = 0.25 + Math.random() * 0.4;
+      var wick = new T.Mesh(rbox(0.09, len + up + dn, 0.09, 0.035), mat);
+      wick.position.y = (up - dn) / 2;
+      var body = new T.Mesh(rbox(0.5, len, 0.5, 0.1), mat);
       g.add(wick); g.add(body); g.rotation.z = tilt || 0;
-      grp.add(g); items.push({ g: g, nx: nx, ny: ny, z: z, ph: Math.random() * 6.28, amp: 0.1 + Math.random() * 0.14, tilt: tilt || 0 });
+      grp.add(g); items.push({ g: g, nx: nx, ny: ny, z: z, ph: Math.random() * 6.28, amp: 0.08 + Math.random() * 0.1, tilt: tilt || 0 });
     }
-    function pebble(nx, ny, z, r, bull) {
-      var m = new T.Mesh(new T.SphereGeometry(r, 24, 18), bull ? gold : bronze);
-      grp.add(m); items.push({ g: m, nx: nx, ny: ny, z: z, ph: Math.random() * 6.28, amp: 0.2, tilt: 0 });
-    }
-    // a rising chart along the bottom of the hero
+    // a rising chart along the bottom of the hero (real candlesticks: bodies of different height, some bull some bear)
     var pat = [0, 1, 1, 0, 1, 1, 0, 1, 1, 1];
     for (var i = 0; i < pat.length; i++) {
-      candle(-0.50 + i * 0.058, -0.93 + i * 0.012 + (i % 3) * 0.02, (i % 2 ? -1.2 : 0.8), 0.35 + ((i * 37) % 13) / 14, !!pat[i], ((i % 3) - 1) * 0.06);
+      candle(-0.50 + i * 0.058, -0.93 + i * 0.012 + (i % 3) * 0.02, (i % 2 ? -1.2 : 0.8), 0.45 + ((i * 37) % 13) / 12, !!pat[i], 0);
     }
-    // a few floaters where the page is empty (corners and the gap between text and chart)
-    candle(-0.97, 0.80, -4, 1.0, true, 0.2);
-    candle(-0.60, 0.88, -5, 0.8, false, -0.15);
-    candle(0.03, 0.60, -3, 1.4, true, 0.1);
-    candle(0.04, -0.20, -4, 1.0, false, -0.18);
-    candle(0.98, 0.86, -4, 1.0, true, 0.2);
-    pebble(-0.30, 0.86, -2, 0.22, true); pebble(0.08, 0.92, -3, 0.18, false);
-    pebble(0.02, -0.62, 0.5, 0.26, true); pebble(0.94, -0.6, -1, 0.2, false);
+    // a few small candles drifting in the empty corners
+    candle(-0.97, 0.80, -4, 0.8, true, 0.12);
+    candle(-0.58, 0.88, -5, 0.7, false, -0.1);
+    candle(0.03, 0.62, -3, 1.0, true, 0.08);
+    candle(0.04, -0.22, -4, 0.8, false, -0.1);
+    candle(0.98, 0.86, -4, 0.8, true, 0.1);
 
     function place() {
       var w = hero.clientWidth || 1280, h = hero.clientHeight || 700;
@@ -118,8 +126,8 @@
       grp.rotation.y = mx * 0.22; grp.rotation.x = my * 0.10;
       items.forEach(function (it, i) {
         it.g.position.y = it.y + Math.sin(t * 0.8 + it.ph) * it.amp;
-        it.g.rotation.z = it.tilt + Math.sin(t * 0.5 + it.ph) * 0.05;
-        if (it.g.isMesh) it.g.rotation.y = t * 0.3 + i;
+        it.g.rotation.z = it.tilt + Math.sin(t * 0.5 + it.ph) * 0.04;
+        it.g.rotation.y = Math.sin(t * 0.35 + it.ph) * 0.5;
       });
       rd.render(sc, cam);
       if (cv.style.opacity === '0') cv.style.opacity = '1';

@@ -11,7 +11,7 @@
     ['light', '☀️', 'Light', 'Soft white'],
     ['sun', '🔆', 'Sunlight', 'High contrast, readable outdoors']
   ];
-  function get() { try { return localStorage.getItem('ag_theme2') || 'pro'; } catch (e) { return 'pro'; } }
+  function get() { try { return localStorage.getItem('ag_theme3') || 'clay'; } catch (e) { return 'clay'; } }
   function resolve(t) {
     if (t === 'auto') { try { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; } }
     return t;
@@ -58,7 +58,7 @@
     p.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('button[data-t]') : null; if (!t) return;
       var v = t.getAttribute('data-t');
-      try { localStorage.setItem('ag_theme2', v); } catch (x) {}
+      try { localStorage.setItem('ag_theme3', v); } catch (x) {}
       apply(v); b.textContent = icon(v); draw(); p.classList.remove('on');
     });
     document.addEventListener('click', function () { p.classList.remove('on'); });

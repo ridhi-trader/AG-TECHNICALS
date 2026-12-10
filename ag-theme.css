@@ -46,14 +46,14 @@ html[data-theme="crystal"] body{
 html[data-theme="crystal"] #siteLogo,html[data-theme="crystal"] #siteLogoFooter{border-radius:50%;}
 html[data-theme="crystal"] #heroCanvas,html[data-theme="crystal"] #bgAnim{opacity:.55;}
 /* glass surfaces */
-html[data-theme="crystal"] :is(.card,.prod-card,.feat-card,.concept-card,.exp-card,.wd-card,.ab-card,.pr-card,.hl-card,.guide-card,.form-card,.pt-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.buy,.subbox,.mem,.cta,.o,.gc){
+html[data-theme="crystal"] :is(.card,.prod-btn,.prod-card,.feat-card,.concept-card,.exp-card,.wd-card,.ab-card,.pr-card,.hl-card,.guide-card,.form-card,.pt-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.buy,.subbox,.mem,.cta,.o,.gc){
   background:linear-gradient(145deg,rgba(255,255,255,.115),rgba(255,255,255,.03) 55%,rgba(245,197,66,.07)) !important;
   border:1px solid rgba(255,255,255,.20) !important;
   box-shadow:0 10px 34px rgba(0,0,10,.45),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(245,197,66,.10) !important;
   -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);
   transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
 }
-html[data-theme="crystal"] :is(.card,.prod-card,.feat-card,.exp-card,.wd-card,.ab-card,.pr-card,.pt-card,.art,.f):hover{
+html[data-theme="crystal"] :is(.card,.prod-btn,.prod-card,.feat-card,.exp-card,.wd-card,.ab-card,.pr-card,.pt-card,.art,.f):hover{
   transform:translateY(-3px);border-color:rgba(245,197,66,.55) !important;
   box-shadow:0 16px 44px rgba(245,197,66,.18),0 0 0 1px rgba(245,197,66,.20),inset 0 1px 0 rgba(255,255,255,.3) !important;
 }
@@ -83,7 +83,7 @@ html[data-theme="crystal"] ::selection{background:rgba(245,197,66,.35);color:#ff
 html[data-theme="crystal"]{scrollbar-color:rgba(245,197,66,.4) transparent;}
 /* phones: lighter blur (smooth scrolling) */
 @media(max-width:600px){
-  html[data-theme="crystal"] :is(.card,.prod-card,.feat-card,.concept-card,.exp-card,.wd-card,.ab-card,.pr-card,.hl-card,.guide-card,.form-card,.pt-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.buy,.subbox,.mem,.cta,.o,.gc){
+  html[data-theme="crystal"] :is(.card,.prod-btn,.prod-card,.feat-card,.concept-card,.exp-card,.wd-card,.ab-card,.pr-card,.hl-card,.guide-card,.form-card,.pt-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.buy,.subbox,.mem,.cta,.o,.gc){
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   }
 }
@@ -107,13 +107,13 @@ html[data-theme="clay"] body{
 html[data-theme="clay"] #heroCanvas,html[data-theme="clay"] #bgAnim{opacity:.4;}
 html[data-theme="clay"] #siteLogo,html[data-theme="clay"] #siteLogoFooter{border-radius:50%;}
 /* puffy clay surfaces */
-html[data-theme="clay"] :is(.card,.prod-card,.feat-card,.concept-card,.exp-card,.wd-card,.ab-card,.pr-card,.hl-card,.guide-card,.form-card,.pt-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.buy,.subbox,.mem,.cta,.o,.gc){
+html[data-theme="clay"] :is(.card,.prod-btn,.prod-card,.feat-card,.concept-card,.exp-card,.wd-card,.ab-card,.pr-card,.hl-card,.guide-card,.form-card,.pt-card,.panel-box,.form-box,.step-box,.wwd-item,.tile,.f,.art,.pn,.buy,.subbox,.mem,.cta,.o,.gc){
   background:linear-gradient(145deg,#2b2513,#1a160b) !important;
   border:0 !important;border-radius:26px !important;
   box-shadow:14px 14px 30px rgba(0,0,0,.62),-9px -9px 22px rgba(255,255,255,.05),inset 5px 5px 11px rgba(255,255,255,.09),inset -7px -7px 15px rgba(0,0,0,.34) !important;
   transition:transform .25s ease,box-shadow .25s ease;
 }
-html[data-theme="clay"] :is(.card,.prod-card,.feat-card,.exp-card,.wd-card,.ab-card,.pr-card,.pt-card,.art,.f):hover{
+html[data-theme="clay"] :is(.card,.prod-btn,.prod-card,.feat-card,.exp-card,.wd-card,.ab-card,.pr-card,.pt-card,.art,.f):hover{
   transform:translateY(-4px) scale(1.01);
   box-shadow:18px 20px 38px rgba(0,0,0,.7),-9px -9px 24px rgba(255,255,255,.065),inset 5px 5px 12px rgba(255,255,255,.12),inset -7px -7px 16px rgba(0,0,0,.32) !important;
 }
@@ -171,7 +171,7 @@ html[data-theme="pro"] :is(.card,.concept-card,.exp-card,.hl-card,.guide-card,.f
   transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;
 }
 /* feature / pricing / product cards: gradient glow border */
-html[data-theme="pro"] :is(.prod-card,.feat-card,.wd-card,.ab-card,.pr-card,.pt-card,.buy,.cta){
+html[data-theme="pro"] :is(.prod-btn,.prod-card,.feat-card,.wd-card,.ab-card,.pr-card,.pt-card,.buy,.cta){
   background:linear-gradient(#0d0d0f,#0d0d0f) padding-box,linear-gradient(135deg,rgba(245,197,66,.85),rgba(122,90,8,.25) 42%,rgba(245,197,66,.55)) border-box !important;
   border:1px solid transparent !important;border-radius:16px !important;
   box-shadow:0 0 28px rgba(245,197,66,.10),0 16px 36px rgba(0,0,0,.55) !important;
@@ -182,7 +182,7 @@ html[data-theme="pro"] :is(.card,.concept-card,.exp-card,.hl-card,.guide-card,.f
   transform:translateY(-3px);border-color:rgba(245,197,66,.6) !important;
   background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(245,197,66,.16),transparent 65%),linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02)) !important;
 }
-html[data-theme="pro"] :is(.prod-card,.feat-card,.wd-card,.ab-card,.pr-card,.pt-card):hover{
+html[data-theme="pro"] :is(.prod-btn,.prod-card,.feat-card,.wd-card,.ab-card,.pr-card,.pt-card):hover{
   transform:translateY(-3px);
   background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(245,197,66,.16),transparent 65%) padding-box,linear-gradient(#0d0d0f,#0d0d0f) padding-box,linear-gradient(135deg,rgba(245,197,66,.85),rgba(122,90,8,.25) 42%,rgba(245,197,66,.55)) border-box !important;
   box-shadow:0 0 38px rgba(245,197,66,.22),0 18px 40px rgba(0,0,0,.6) !important;

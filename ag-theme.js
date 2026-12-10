@@ -4,12 +4,13 @@
   if (/troublepie|admin|secure-view/i.test(location.pathname)) return;
   var OPTS = [
     ['auto', '🌓', 'Auto', 'Follows your phone/PC'],
+    ['clay', '🧸', 'Clay', 'Soft puffy 3D, claymorphism'],
     ['crystal', '💎', 'Crystal', 'Frosted glass, icy glow'],
     ['dark', '🌙', 'Dark', 'Best at night / low light'],
     ['light', '☀️', 'Light', 'Soft white'],
     ['sun', '🔆', 'Sunlight', 'High contrast, readable outdoors']
   ];
-  function get() { try { return localStorage.getItem('ag_theme') || 'crystal'; } catch (e) { return 'crystal'; } }
+  function get() { try { return localStorage.getItem('ag_theme') || 'clay'; } catch (e) { return 'clay'; } }
   function resolve(t) {
     if (t === 'auto') { try { return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) { return 'dark'; } }
     return t;

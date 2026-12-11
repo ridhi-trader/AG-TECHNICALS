@@ -367,3 +367,10 @@ html[data-theme="clay"] :is(.widget,a[href="/games"][style*="border-radius:16px"
   border:0 !important;border-radius:26px !important;
   box-shadow:14px 16px 32px rgba(0,0,0,.62),-8px -8px 22px rgba(255,235,170,.05),inset 5px 5px 11px rgba(255,236,170,.13),inset -7px -8px 15px rgba(0,0,0,.4) !important;
 }
+
+/* Clay: layered gold "plate stack" look on hover (box-shadow only, no extra layers, cheap) */
+@media (hover:hover){
+html[data-theme="clay"] .prod-btn:hover,html[data-theme="clay"] .wd-card:hover,html[data-theme="clay"] .hl-card:hover,html[data-theme="clay"] .ab-card:hover,html[data-theme="clay"] .pr-card:hover,html[data-theme="clay"] .feat-card:hover,html[data-theme="clay"] .guide-card:hover{
+  box-shadow:5px 5px 0 -1px #120e05,5px 5px 0 0 rgba(245,197,66,.55),10px 10px 0 -1px #0a0803,10px 10px 0 0 rgba(245,197,66,.3),0 22px 40px rgba(0,0,0,.5) !important;
+  border-color:rgba(245,197,66,.55) !important}
+}

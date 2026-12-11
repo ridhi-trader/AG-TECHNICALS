@@ -179,6 +179,15 @@
       if (!running) { running = true; requestAnimationFrame(burstLoop); }
     }, {passive:true});
   }
+
+  /* Live card art: animations on .prod-svg run only while the card is on screen */
+  if ('IntersectionObserver' in window) {
+    var sio = new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle('ag-live', e.isIntersecting); }); }, {threshold:0.15});
+    var sc = 0, st = setInterval(function(){
+      document.querySelectorAll('.prod-svg:not([data-agl])').forEach(function(el){ el.setAttribute('data-agl','1'); sio.observe(el); });
+      if (++sc > 14) clearInterval(st);
+    }, 1500);
+  }
   function wow(){ splitHero(); fxStart(); }
   if (window._agcBusy) { window.addEventListener('agc-done', function(){ setTimeout(wow, 60); }, {once:true}); setTimeout(wow, 7200); } else setTimeout(wow, 400);
 

@@ -374,3 +374,24 @@ html[data-theme="clay"] .prod-btn:hover,html[data-theme="clay"] .wd-card:hover,h
   box-shadow:5px 5px 0 -1px #120e05,5px 5px 0 0 rgba(245,197,66,.55),10px 10px 0 -1px #0a0803,10px 10px 0 0 rgba(245,197,66,.3),0 22px 40px rgba(0,0,0,.5) !important;
   border-color:rgba(245,197,66,.55) !important}
 }
+
+/* Clay: living card art (only while on screen: .ag-live set by ag-motion.js; transform/opacity only) */
+@keyframes agFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes agBreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.14)}}
+@keyframes agBlink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes agMarch{to{stroke-dashoffset:-24}}
+@keyframes agSpin{to{transform:rotate(360deg)}}
+@keyframes agSheen{0%{transform:translateX(-120%)}60%,100%{transform:translateX(220%)}}
+html[data-theme="clay"] .prod-svg{position:relative;overflow:hidden}
+html[data-theme="clay"] .prod-svg::after{content:"";position:absolute;top:0;left:0;width:40%;height:100%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(245,197,66,.16),transparent);transform:translateX(-120%)}
+html[data-theme="clay"] .prod-svg.ag-live::after{animation:agSheen 5.5s ease-in-out infinite}
+html[data-theme="clay"] .prod-svg.ag-live svg > g{transform-box:fill-box;transform-origin:50% 50%;animation:agFloat 4.2s ease-in-out infinite}
+html[data-theme="clay"] .prod-svg.ag-live svg > g:nth-of-type(2n){animation-duration:5.1s;animation-delay:-1.3s}
+html[data-theme="clay"] .prod-svg.ag-live svg > g:nth-of-type(3n){animation-duration:3.7s;animation-delay:-2.2s}
+html[data-theme="clay"] .prod-svg.ag-live svg g rect[width="6"]{transform-box:fill-box;transform-origin:50% 100%;animation:agBreath 2.6s ease-in-out infinite}
+html[data-theme="clay"] .prod-svg.ag-live svg g rect[width="6"]:nth-of-type(2n){animation-delay:-.9s}
+html[data-theme="clay"] .prod-svg.ag-live svg g rect[width="6"]:nth-of-type(3n){animation-delay:-1.7s}
+html[data-theme="clay"] .prod-svg.ag-live svg circle:nth-of-type(3n){animation:agBlink 2.4s ease-in-out infinite}
+html[data-theme="clay"] .prod-svg.ag-live svg [stroke-dasharray]{animation:agMarch 1.6s linear infinite}
+html[data-theme="clay"] .prod-svg.ag-live svg path[stroke-linecap="round"][fill="none"]:not([stroke-dasharray]){}
+@media (prefers-reduced-motion:reduce){html[data-theme="clay"] .prod-svg *,html[data-theme="clay"] .prod-svg::after{animation:none !important}}

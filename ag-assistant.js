@@ -481,6 +481,48 @@
     if(!agAI.open) document.getElementById('ag-notif').style.display = 'block';
   }, 8000);
 
+  /* ── Friendly nudges: the assistant offers help every now and then (limited, dismissible) ── */
+  (function(){
+    var NUDGES = [
+      {t:'Hi! Kuch madad chahiye? Main AG Assistant hoon, kuch bhi pucho.', q:''},
+      {t:'Apne liye custom indicator chahiye? Apni lines aur rules batao, hum tool banate hain.', q:'Mujhe apne liye ek custom indicator banwana hai. Kaise hoga?'},
+      {t:'Website ya software tool banwana hai? Bas pucho.', q:'Mujhe website ya software tool banwana hai. Kya services hain?'},
+      {t:'Seekhna hai? Free education games aur courses dekho.', q:'Education me kya kya milta hai?'}
+    ];
+    var SS = {get:function(k){try{return sessionStorage.getItem(k);}catch(e){return null;}}, set:function(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}};
+    if(SS.get('ag_nudge_off')) return;
+    var box = document.createElement('div');
+    box.id = 'ag-nudge'; box.setAttribute('role','status');
+    var st = document.createElement('style');
+    st.textContent = '#ag-nudge{position:fixed;right:28px;bottom:102px;max-width:260px;z-index:99998;background:#0d0d0f;color:#f3f3f3;border:1px solid rgba(232,184,75,.55);border-radius:16px 16px 4px 16px;padding:12px 30px 12px 14px;font:600 13px/1.45 Inter,system-ui,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.55);cursor:pointer;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .35s,transform .35s}'+
+      '#ag-nudge.on{opacity:1;transform:none;pointer-events:auto}'+
+      '#ag-nudge button{position:absolute;top:4px;right:6px;background:none;border:0;color:#b8b3a6;font-size:15px;cursor:pointer;padding:2px 5px}'+
+      '@media(max-width:600px){#ag-nudge{right:16px;bottom:88px;max-width:220px}}'+
+      '@media (prefers-reduced-motion:reduce){#ag-nudge{transition:none}}';
+    document.head.appendChild(st);
+    var msg = document.createElement('span'), x = document.createElement('button');
+    x.type = 'button'; x.setAttribute('aria-label','Close'); x.textContent = '\u2715';
+    box.appendChild(msg); box.appendChild(x); document.body.appendChild(box);
+    var cur = null, hideT = 0;
+    function hide(){ box.classList.remove('on'); clearTimeout(hideT); }
+    x.addEventListener('click', function(e){ e.stopPropagation(); hide(); SS.set('ag_nudge_off','1'); });
+    box.addEventListener('click', function(){
+      hide(); SS.set('ag_nudge_off','1');
+      if(!agAI.open) agAI.toggle();
+      if(cur && cur.q) setTimeout(function(){ agAI.chip(cur.q); }, 250);
+    });
+    function show(){
+      var n = parseInt(SS.get('ag_nudge_n')||'0',10);
+      if(SS.get('ag_nudge_off') || n >= 4) return;
+      if(agAI.open || document.hidden) { setTimeout(show, 30000); return; }
+      cur = NUDGES[n % NUDGES.length]; SS.set('ag_nudge_n', String(n+1));
+      msg.textContent = cur.t; box.classList.add('on');
+      clearTimeout(hideT); hideT = setTimeout(hide, 12000);
+      setTimeout(show, 90000);
+    }
+    setTimeout(show, 25000);
+  })();
+
   // Keep backend warm
   setInterval(()=>{ fetch('/',{method:'GET'}).catch(()=>{}); }, 4*60*1000);
   setTimeout(()=>{ fetch('/',{method:'GET'}).catch(()=>{}); }, 2000);

@@ -376,8 +376,8 @@ html[data-theme="clay"] .prod-btn:hover,html[data-theme="clay"] .wd-card:hover,h
 }
 
 /* Clay: living card art (only while on screen: .ag-live set by ag-motion.js; transform/opacity only) */
-@keyframes agFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@keyframes agBreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.14)}}
+@keyframes agFloat{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@keyframes agBreath{0%,100%{scale:1 1}50%{scale:1 1.14}}
 @keyframes agBlink{0%,100%{opacity:1}50%{opacity:.35}}
 @keyframes agMarch{to{stroke-dashoffset:-24}}
 @keyframes agSpin{to{transform:rotate(360deg)}}

@@ -25,17 +25,17 @@
   function start() {
     var css = document.createElement('style');
     css.textContent =
-      '#ag-buddy{position:fixed;left:0;top:0;width:46px;height:46px;z-index:9000;pointer-events:none;opacity:0;transform:translate3d(-80px,300px,0);transition:transform 1.5s cubic-bezier(.45,.05,.2,1),opacity .6s}' +
+      '#ag-buddy{position:fixed;left:0;top:0;width:66px;height:66px;z-index:9000;pointer-events:none;opacity:0;transform:translate3d(-80px,300px,0);transition:transform 1.5s cubic-bezier(.45,.05,.2,1),opacity .6s}' +
       '#ag-buddy.on{opacity:1}' +
       '#ag-buddy .bd{position:absolute;inset:0;pointer-events:auto;cursor:pointer;animation:agBuddyBob 2.8s ease-in-out infinite}' +
       '#ag-buddy svg{width:100%;height:100%;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.55)) drop-shadow(0 0 12px rgba(245,197,66,.45))}' +
       '#ag-buddy .ey{transition:transform .12s linear}' +
       '#ag-buddy .bl{animation:agBuddyBlink 5s infinite;transform-origin:center;transform-box:fill-box}' +
-      '#ag-buddy .ch{position:absolute;bottom:56px;left:50%;width:max-content;max-width:210px;transform:translateX(-50%) scale(.9);opacity:0;pointer-events:none;background:#0d0d0f;color:#f3f3f3;border:1px solid rgba(245,197,66,.6);border-radius:14px;padding:9px 26px 9px 12px;font:600 12.5px/1.4 Inter,system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.55);transition:opacity .3s,transform .3s}' +
+      '#ag-buddy .ch{position:absolute;bottom:76px;left:50%;width:max-content;max-width:210px;transform:translateX(-50%) scale(.9);opacity:0;pointer-events:none;background:#0d0d0f;color:#f3f3f3;border:1px solid rgba(245,197,66,.6);border-radius:14px;padding:9px 26px 9px 12px;font:600 12.5px/1.4 Inter,system-ui,sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.55);transition:opacity .3s,transform .3s}' +
       '#ag-buddy.say .ch{opacity:1;transform:translateX(-50%) scale(1);pointer-events:auto;cursor:pointer}' +
       '#ag-buddy.left .ch{left:0;transform:translateX(0) scale(.9)}#ag-buddy.left.say .ch{transform:translateX(0) scale(1)}' +
       '#ag-buddy.right .ch{left:auto;right:0;transform:translateX(0) scale(.9)}#ag-buddy.right.say .ch{transform:translateX(0) scale(1)}' +
-      '#ag-buddy.low .ch{bottom:auto;top:56px}' +
+      '#ag-buddy.low .ch{bottom:auto;top:76px}' +
       '#ag-buddy .ch button{position:absolute;top:3px;right:5px;background:none;border:0;color:#b8b3a6;font-size:13px;cursor:pointer;padding:2px 4px}' +
       '#ag-buddy .ch .ac{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}#ag-buddy .ch .ac button{position:static;background:linear-gradient(135deg,#f5c542,#c9960c);color:#1a1204;border-radius:999px;padding:4px 11px;font:800 11px Inter,system-ui,sans-serif;cursor:pointer;border:0}' +
       '#ag-buddy.zz .bl{animation:none;transform:scaleY(.12)}#ag-buddy .zz{position:absolute;left:34px;top:-8px;font:800 13px Inter,sans-serif;color:#f5c542;opacity:0;pointer-events:none}' +
@@ -51,7 +51,7 @@
       '#ag-buddy .lg{position:absolute;right:-7px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:#0d0d0f;border:1px solid rgba(245,197,66,.75);color:#f5c542;font:700 11px/18px Inter,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;padding:0}' +
       '#ag-lp{position:fixed;z-index:9002;display:none;grid-template-columns:repeat(3,auto);gap:5px;padding:8px;background:#0d0d0f;border:1px solid rgba(245,197,66,.6);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.55);max-height:min(300px,55vh);overflow-y:auto}#ag-lp.on{display:grid}' +
       '#ag-lp button{background:rgba(255,255,255,.06);color:#f3f3f3;border:1px solid rgba(255,255,255,.14);border-radius:9px;padding:5px 9px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}#ag-lp button.cur{background:linear-gradient(135deg,#f5c542,#c9960c);color:#1a1204;border-color:transparent}' +
-      '@media(max-width:600px){#ag-lp{grid-template-columns:repeat(2,auto)}#ag-buddy{width:38px;height:38px}#ag-buddy .ch{max-width:170px;font-size:12px}}' +
+      '@media(max-width:600px){#ag-lp{grid-template-columns:repeat(2,auto)}#ag-buddy{width:54px;height:54px}#ag-buddy .ch{max-width:170px;font-size:12px}}' +
       '@media (prefers-reduced-motion:reduce){#ag-buddy,#ag-buddy .bd,#ag-buddy .bl{animation:none !important;transition:none !important}}';
     document.head.appendChild(css);
 
@@ -66,13 +66,14 @@
     var sleeping = false, touring = false, gaming = false, lastAct = Date.now();
     var x = -80, y = 300, say = 0, count = 0, timer = 0, on = true;
 
+    function SZ() { return el.offsetWidth || 66; }
     function place(nx, ny) {
-      var W = innerWidth, H = innerHeight, m = 8, sz = el.offsetWidth || 46;
+      var W = innerWidth, H = innerHeight, m = 8, sz = SZ();
       nx = Math.max(m, Math.min(W - sz - m, nx)); ny = Math.max(76, Math.min(H - sz - m, ny));
       // keep clear of the assistant button (bottom-right)
-      if (nx > W - 110 && ny > H - 130) ny = H - 140;
+      if (nx > W - 120 && ny > H - 140) ny = H - 150;
       x = nx; y = ny; el.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
-      el.classList.toggle('left', x < 110); el.classList.toggle('right', x > W - 230); el.classList.toggle('low', y < 130);
+      el.classList.toggle('left', x < 110); el.classList.toggle('right', x > W - 230); el.classList.toggle('low', y < 150);
     }
     function speak(m, ms, acts, force) {
       if (!force && count >= 16) return; count++;
@@ -104,7 +105,7 @@
         if (vs.length && Math.random() < .75) { pick = vs[Math.floor(Math.random() * vs.length)]; if (pick.s.sel === lastStop && vs.length > 1) pick = vs[0]; }
         if (pick) {
           lastStop = pick.s.sel; var r = pick.r;
-          var nx = r.left > 90 ? r.left - 58 : r.right + 12;
+          var nx = r.left > 100 ? r.left - SZ() - 12 : r.right + 12;
           place(nx, r.top + Math.min(24, r.height / 3));
           setTimeout(function () { if (!busy()) speak(t(pick.s.k)); }, reduce ? 0 : 1600);
         } else {
@@ -138,7 +139,7 @@
       if (lp.classList.contains('on')) { lp.classList.remove('on'); return; }
       hush(); markLang(); lp.classList.add('on');
       var w = lp.offsetWidth, h = lp.offsetHeight, W = innerWidth, H = innerHeight;
-      var lx = Math.max(8, Math.min(W - w - 8, x + 23 - w / 2)), ly = y > h + 20 ? y - h - 10 : Math.min(H - h - 8, y + 58);
+      var lx = Math.max(8, Math.min(W - w - 8, x + SZ() / 2 - w / 2)), ly = y > h + 20 ? y - h - 10 : Math.min(H - h - 8, y + SZ() + 12);
       lp.style.left = lx + 'px'; lp.style.top = ly + 'px';
     }
     el.querySelector('.lg').addEventListener('click', openLp);
@@ -147,6 +148,18 @@
     addEventListener('keydown', function (e) { if (e.key === 'Escape') lp.classList.remove('on'); });
     markLang();
     window.agBuddyLang = setLang;
+
+    /* follow the reader: when scrolling stops, fly to what is now on screen */
+    var scT = 0, lastFollow = 0;
+    function follow() {
+      if (!on || busy() || Date.now() - lastFollow < 2500) return;
+      lastFollow = Date.now();
+      var vs = visibleStops(), pick = null;
+      if (vs.length) { pick = vs[Math.floor(Math.random() * vs.length)]; if (pick.s.sel === lastStop && vs.length > 1) pick = vs[0]; }
+      if (pick) { lastStop = pick.s.sel; var r = pick.r; place(r.left > 100 ? r.left - SZ() - 12 : r.right + 12, r.top + Math.min(24, r.height / 3)); }
+      else place(Math.random() < .5 ? 14 + Math.random() * 100 : innerWidth - SZ() - 20 - Math.random() * 100, innerHeight * (.4 + Math.random() * .3));
+    }
+    addEventListener('scroll', function () { clearTimeout(scT); scT = setTimeout(follow, 700); }, { passive: true });
 
     var pe = el.querySelector('.bd'), touch = !matchMedia('(hover:hover)').matches;
 
@@ -170,7 +183,7 @@
       setTimeout(function () {
         if (!touring) return;
         var r = spotAt(n.n); spot.classList.add('on');
-        if (r.left > 70) place(r.left - 58, Math.max(84, r.top + 8)); else place(r.left + 8, Math.max(84, r.top - 52));
+        if (r.left > SZ() + 24) place(r.left - SZ() - 12, Math.max(84, r.top + 8)); else place(r.left + 8, Math.max(84, r.top - SZ() - 6));
         var last = tIdx === tourList.length - 1;
         setTimeout(function () { if (touring) speak(t(n.m), 0, [[last ? t('kt') : t('nx'), function () { tIdx++; tourStep(); }], [t('bn'), function () { endTour(false); }]], true); }, reduce ? 0 : 1500);
       }, reduce ? 50 : 750);
@@ -198,7 +211,7 @@
       place(20 + Math.random() * (W - 110), 100 + Math.random() * (H - 260));
     }
     function confetti() {
-      var cx = x + 23, cy = y + 23, cols = ['#f5c542', '#ffe38a', '#c9960c', '#fff', '#e8b84b'];
+      var cx = x + SZ() / 2, cy = y + SZ() / 2, cols = ['#f5c542', '#ffe38a', '#c9960c', '#fff', '#e8b84b'];
       for (var i = 0; i < 18; i++) {
         var c = document.createElement('i'); c.className = 'ag-cf'; c.style.left = cx + 'px'; c.style.top = cy + 'px'; c.style.background = cols[i % cols.length];
         c.style.setProperty('--dx', (Math.random() * 180 - 90) + 'px'); c.style.setProperty('--dy', (Math.random() * 170 - 110) + 'px'); c.style.setProperty('--r', (Math.random() * 540 - 270) + 'deg');
@@ -218,7 +231,7 @@
     }
     addEventListener('pointermove', function (e) {
       if (!gaming || touch || dodges >= 5 || Date.now() - lastDodge < 650) return;
-      if (Math.hypot(e.clientX - (x + 23), e.clientY - (y + 23)) < 95) dodge();
+      if (Math.hypot(e.clientX - (x + SZ() / 2), e.clientY - (y + SZ() / 2)) < 110) dodge();
     }, { passive: true });
     window.agBuddyTour = tour; window.agBuddyGame = game;
 
@@ -240,7 +253,7 @@
       addEventListener('mousemove', function (e) {
         mx = e.clientX; my = e.clientY; if (raf) return;
         raf = requestAnimationFrame(function () { raf = 0;
-          var cx = x + 23, cy = y + 25, dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(2.6, d / 60);
+          var cx = x + SZ() / 2, cy = y + SZ() / 2, dx = mx - cx, dy = my - cy, d = Math.hypot(dx, dy) || 1, k = Math.min(2.6, d / 60);
           eyes.style.transform = 'translate(' + (dx / d * k).toFixed(2) + 'px,' + (dy / d * k).toFixed(2) + 'px)';
         });
       }, { passive: true });

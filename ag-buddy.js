@@ -80,7 +80,7 @@
       txt.textContent = m; ac.textContent = '';
       (acts || []).forEach(function (a) { var b = document.createElement('button'); b.type = 'button'; b.textContent = a[0]; b.addEventListener('click', function (e) { e.stopPropagation(); a[1](); }); ac.appendChild(b); });
       el.classList.add('say'); clearTimeout(say);
-      if (ms !== 0) say = setTimeout(function () { el.classList.remove('say'); }, ms || (acts && acts.length ? 8000 : 5200));
+      if (ms !== 0) say = setTimeout(function () { el.classList.remove('say'); }, ms || (acts && acts.length ? 6000 : 3000));
     }
     function hush() { clearTimeout(say); el.classList.remove('say'); }
     function visibleStops() {
@@ -191,14 +191,14 @@
     function tour() {
       if (touring) return; hush();
       tourList = []; TOUR.forEach(function (t) { var n = document.querySelector(t[0]); if (n && n.getBoundingClientRect().height > 20) tourList.push({ n: n, m: t[1] }); });
-      if (!tourList.length) { speak(t('tn'), 5000, null, true); return; }
+      if (!tourList.length) { speak(t('tn'), 3000, null, true); return; }
       touring = true; tIdx = 0; spot = document.createElement('div'); spot.id = 'ag-spot'; document.body.appendChild(spot);
       tourStep();
     }
     function endTour(done) {
       if (!touring) return; touring = false; hush();
       if (spot) { spot.classList.remove('on'); var sp = spot; spot = null; setTimeout(function () { sp.remove(); }, 700); }
-      if (done) speak(t('te'), 5000, null, true);
+      if (done) speak(t('te'), 3000, null, true);
     }
     addEventListener('keydown', function (e) { if (e.key === 'Escape') endTour(false); });
     addEventListener('scroll', function () { if (touring && spot && tourList[tIdx]) spotAt(tourList[tIdx].n); }, { passive: true });
@@ -221,12 +221,12 @@
     function endGame() { gaming = false; clearTimeout(gameT); el.style.transitionDuration = ''; }
     function caught() {
       endGame(); confetti(); el.classList.add('hop'); setTimeout(function () { el.classList.remove('hop'); }, 600);
-      speak(t('cg'), 4500, null, true);
+      speak(t('cg'), 3000, null, true);
     }
     function game() {
       if (gaming || touring) return; hush(); gaming = true; dodges = 0;
       el.style.transitionDuration = '.45s,.6s';
-      speak(t(touch ? 'gt' : 'gm'), 3800, null, true);
+      speak(t(touch ? 'gt' : 'gm'), 3000, null, true);
       gameT = setTimeout(function () { if (gaming) { endGame(); speak(t('wn'), 4500, [[t('bg'), game]], true); } }, 28000);
     }
     addEventListener('pointermove', function (e) {
@@ -261,7 +261,7 @@
     addEventListener('resize', function () { place(x, y); });
     // arrive: fly in from the left edge
     place(4, innerHeight * .62); el.classList.add('on');
-    setTimeout(function () { speak(t('g'), 0, [[t('bt'), tour], [t('bg'), game]], true); setTimeout(function () { if (!touring && !gaming) hush(); }, 9000); }, 1800);
+    setTimeout(function () { speak(t('g'), 0, [[t('bt'), tour], [t('bg'), game]], true); setTimeout(function () { if (!touring && !gaming) hush(); }, 6500); }, 1800);
     timer = setTimeout(act, 9000);
   }
 

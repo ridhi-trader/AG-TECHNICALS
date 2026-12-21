@@ -16,7 +16,7 @@
   '#agc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}' +
   '#agc .cc{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;animation:agcFd .9s ease 3.2s forwards}' +
   '#agc .cc i{position:absolute;bottom:-60px;display:block;animation:agcUp var(--d) linear var(--dl) infinite}' +
-  '#agc .cc b{display:block;position:relative;width:var(--w);height:var(--h);border-radius:999px;background:radial-gradient(circle at 34% 26%,#fff6cf,var(--c) 52%,#6d4c08);box-shadow:0 0 14px rgba(245,197,66,.55),inset -2px -3px 5px rgba(80,50,0,.45);animation:agcSw var(--sd) ease-in-out var(--dl) infinite alternate}' +
+  '#agc .cc b{display:block;position:relative;width:var(--w);height:var(--h);border-radius:999px;background:radial-gradient(circle at 34% 26%,#e9fff0,var(--c) 52%,var(--k));box-shadow:0 0 14px var(--g),inset -2px -3px 5px rgba(0,0,0,.4);animation:agcSw var(--sd) ease-in-out var(--dl) infinite alternate}' +
   '#agc .cc b::before{content:"";position:absolute;left:50%;top:-45%;bottom:-45%;width:2px;margin-left:-1px;background:var(--c);border-radius:2px;z-index:-1;opacity:.85}' +
   '@keyframes agcUp{from{transform:translateY(0)}to{transform:translateY(-118vh)}}' +
   '@keyframes agcSw{from{transform:translateX(-14px) rotate(-14deg)}to{transform:translateX(14px) rotate(14deg)}}' +
@@ -99,9 +99,9 @@
   box.appendChild(cv);
   var cc = D2.createElement('div'); cc.className = 'cc';
   for (var k = 0; k < 20; k++) {
-    var i2 = D2.createElement('i'), b2 = D2.createElement('b'), w = 7 + Math.random() * 7, cols = ['#f5c542', '#e8b030', '#ffdf85', '#c98f12'];
+    var i2 = D2.createElement('i'), b2 = D2.createElement('b'), w = 7 + Math.random() * 7, cols = k % 2 ? ['#22c55e', '#0b6b30', 'rgba(34,197,94,.6)'] : ['#ef4444', '#7a1212', 'rgba(239,68,68,.6)'];
     i2.style.cssText = 'left:' + (3 + Math.random() * 94).toFixed(1) + '%;--d:' + (6 + Math.random() * 5).toFixed(1) + 's;--dl:-' + (Math.random() * 9).toFixed(1) + 's';
-    b2.style.cssText = '--w:' + w.toFixed(1) + 'px;--h:' + (w * (1.4 + Math.random() * 1.3)).toFixed(1) + 'px;--c:' + cols[k % 4] + ';--sd:' + (1.6 + Math.random() * 1.8).toFixed(1) + 's;--dl:-' + (Math.random() * 3).toFixed(1) + 's';
+    b2.style.cssText = '--w:' + w.toFixed(1) + 'px;--h:' + (w * (1.4 + Math.random() * 1.3)).toFixed(1) + 'px;--c:' + cols[0] + ';--k:' + cols[1] + ';--g:' + cols[2] + ';--sd:' + (1.6 + Math.random() * 1.8).toFixed(1) + 's;--dl:-' + (Math.random() * 3).toFixed(1) + 's';
     i2.appendChild(b2); cc.appendChild(i2);
   }
   box.appendChild(cc); box.appendChild(txt);

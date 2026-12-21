@@ -198,6 +198,12 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .cc-title{font-size:16px;}
 .cc-btn{padding:9px 16px;font-size:12.5px;}
 @media(max-width:640px){.cc-cover{height:auto;} #mainCourseList{grid-template-columns:1fr;}}
+
+/* preview-only course cards: show the file, do not open it */
+.course-card[aria-disabled="true"]{cursor:default}
+.course-card[aria-disabled="true"]:hover .cc-btn{background:rgba(245,197,66,.08);color:#f5c542;border-color:rgba(245,197,66,.45)}
+.cc-file{position:absolute;top:12px;right:16px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 10px 6px;border-radius:14px;background:rgba(10,8,4,.72);border:1px solid rgba(245,197,66,.55);box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 18px rgba(245,197,66,.25);backdrop-filter:none}
+.cc-file span{font:800 9px/1 Inter,system-ui,sans-serif;letter-spacing:.18em;color:#f5c542}
 </style>
 
 <style>
@@ -247,9 +253,11 @@ h1,h2,h3,h4,.step-title,.feat-title,.node-title,.ea-name,
     var items = (eduProd && eduProd.items||[]).filter(function(it){return !it.hidden;});
   
   function cleanUrl(u){return String(u||'').replace(/^(?!https?:|\/\/|mailto:|\/?uploaded_files)([^?#]*?)\.html(?=$|[?#])/i,'$1');}
+  var PREVIEW_ONLY = true; /* true = cards only show that a file exists; nothing opens. Set false to open courses again. */
+  window.__eduPreviewOnly = PREVIEW_ONLY;
   function makeCard(it, idx){
     var url = cleanUrl(it.fileUrl||it.videoUrl||'#');
-    var onClick = url!='#' ? 'onclick="openContent(event,\''+url+'\')" href="#"' : 'href="#"';
+    var onClick = (!PREVIEW_ONLY && url!='#') ? 'onclick="openContent(event,\''+url+'\')" href="#"' : 'href="#" onclick="return false" aria-disabled="true"';
 
     /* ── per-card unique SVG covers (cycle by index) ── */
     var covers = [
@@ -310,17 +318,18 @@ h1,h2,h3,h4,.step-title,.feat-title,.node-title,.ea-name,
       ? '<div class="cc-cover"><img src="'+it.img+'" alt="'+( it.name||'Course')+'"></div>'
       : '<div class="cc-cover" style="background:#0d0a18;">'+svgCover+'</div>';
 
+    var fileTag = PREVIEW_ONLY ? '<div class="cc-file"><svg width="30" height="30" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="ccfg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe38a"/><stop offset="1" stop-color="#c9960c"/></linearGradient></defs><path d="M12 5h17l9 9v27a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="url(#ccfg)"/><path d="M29 5v9h9" fill="#fff" fill-opacity=".45"/><path d="M17 24h14M17 30h14M17 36h9" stroke="#1a1204" stroke-width="2.4" stroke-linecap="round"/></svg><span>FILE</span></div>' : '';
     var numBadge = idx!==undefined ? '<div class="cc-num">'+(idx+1)+'</div>' : '';
     var badge = it.badge||'Course';
 
     return '<a class="course-card" '+onClick+'>'+
       numBadge+
       cover+
-      '<div class="cc-info">'+
+      '<div class="cc-info" style="position:relative">'+fileTag+
         '<div class="cc-badge"><span class="cc-badge-dot"></span>'+badge+'</div>'+
         '<div class="cc-title">'+(it.name||'')+'</div>'+
         '<div class="cc-desc">'+(it.desc||'')+'</div>'+
-        '<div class="cc-btn">Open Course <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>'+
+        '<div class="cc-btn">'+(PREVIEW_ONLY ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> File inside · Preview only' : 'Open Course <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>')+'</div>'+
       '</div>'+
     '</a>';
   }
@@ -381,7 +390,7 @@ function requireLogin(){
 }
 // Run immediately on page load
 requireLogin();
-function openContent(e, url){ e.preventDefault();
+function openContent(e, url){ e.preventDefault(); if(window.__eduPreviewOnly) return;
   // LOGIN CHECK
   var user = null;
   try{ user = JSON.parse(localStorage.getItem('ag_user')); }catch(err){}

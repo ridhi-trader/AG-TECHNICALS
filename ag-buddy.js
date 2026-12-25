@@ -260,7 +260,7 @@
     }
     addEventListener('resize', function () { place(x, y); });
     // arrive: fly in from the left edge
-    place(4, innerHeight * .62); el.classList.add('on');
+    place(innerWidth - SZ() - 18, innerHeight * .62); el.classList.add('on');
     setTimeout(function () { speak(t('g'), 0, [[t('bt'), tour], [t('bg'), game]], true); setTimeout(function () { if (!touring && !gaming) hush(); }, 6500); }, 1800);
     timer = setTimeout(act, 9000);
   }

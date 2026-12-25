@@ -1579,7 +1579,7 @@ function loadTVWidget(sym){
   if(!pop||!btn)return;
   function open(){try{var u=localStorage.getItem('ag_logo_url');big.src=u||'logo.png';}catch(e){}pop.classList.add('on');}
   function close(){pop.classList.remove('on');}
-  btn.addEventListener('click',open);
+  btn.addEventListener('click',function(){try{window.scrollTo({top:0,behavior:'smooth'});}catch(e){window.scrollTo(0,0);}});
   pop.addEventListener('click',function(e){if(e.target===pop||e.target.id==='logoX')close();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
 })();
